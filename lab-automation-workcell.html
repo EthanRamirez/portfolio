@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Lab Automation Workcell</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.lab</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#protocol">Protocol</a>
+      <a href="#connectivity">Connectivity</a>
+      <a href="#simulation">Simulation</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>Lab Automation Workcell</h1>
+      <div class="case-tags">
+        <span class="tag">Python</span>
+        <span class="tag">Opentrons OT-2</span>
+        <span class="tag">Lab Automation</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — Lawrence Livermore National Laboratory, Modular Autonomous Research System (MARS) team</span>
+        <span>Robotics Engineer, May 2024 – August 2024</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">Automating a liquid-handling robot for an autonomous research system</h2>
+      <p>MARS — the Modular Autonomous Research System — is an LLNL research effort toward a lab that can run its own chemistry experiments with less direct human handling at the bench. My piece of it was the Opentrons OT-2, a liquid-dispensing robot used for serial dilution: a common lab step where a solution is diluted by a fixed ratio across a series of wells, over and over, as the setup step for a lot of other experiments. The goal was making that step faster and more reliable to run unattended, and making the OT-2 reachable without someone standing at the machine.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="protocol">
+    <div class="wrap">
+      <div class="section-label">// Protocol design</div>
+      <h2 class="h2-tight">An 11% faster serial dilution protocol</h2>
+      <p>The OT-2 runs protocols written in Python against Opentrons' own API — which wells to draw from, how much to move, where it goes next. I designed and finalized a serial dilution protocol that ran 11% faster than the one the team had been using, and backed the comparison up with data visualizations rather than just reporting a single number, so the improvement held up against the previous protocol's own run-to-run variation, not just one lucky run.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="connectivity">
+    <div class="wrap">
+      <div class="section-label">// Remote connectivity</div>
+      <h2 class="h2-tight">SSH didn't work, so the robot got an HTTP front door instead</h2>
+      <p>The first approach to running the OT-2 remotely was a direct SSH connection — simple, if it worked, but it ran straight into the platform's own backend security restrictions, which don't expect (or allow) that kind of direct access. Rather than fight the restriction, I established remote connectivity a different way: converting Opentron's own command format from its sCurl-based form into HTTP-based Python requests, so a protocol could be triggered and monitored remotely over a transport the platform was actually built to support.</p>
+      <p class="note">This is the same shape of problem that shows up a lot in automating someone else's hardware/API: the "obvious" access path (direct SSH here) isn't always the one the platform's own security model allows, and going around it cleanly (through the vendor's supported HTTP interface, here) beats trying to force the blocked path open.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="simulation">
+    <div class="wrap">
+      <div class="section-label">// Simulation research</div>
+      <h2 class="h2-tight">Evaluating DRAKE for robotic simulation</h2>
+      <p>Alongside the OT-2 work, I reviewed MIT's DRAKE toolkit as a candidate for simulating robotic systems within MARS — part of scoping whether a simulation layer could sit in front of the real hardware for faster iteration and safer testing before anything runs on the physical robot.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>Bi-weekly check-ins with the MARS research team kept the protocol work and the connectivity work aimed at what the broader system actually needed, rather than optimizing either one in isolation. The throughline is a familiar one in lab automation: the interesting engineering is rarely the liquid-handling step itself — it's making that step fast, repeatable, and reachable by something other than a person standing at the bench.</p>
+      <p class="note">This case study is written from the internship's own scope of work — no screenshots, protocol files, or the data-visualization comparisons themselves survived outside LLNL's own systems, so nothing from inside the lab is shown here.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Logisim RISC-V Processor</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.logisim</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#alu">ALU Design</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>Logisim 2-Stage RISC-V Processor</h1>
+      <div class="case-tags">
+        <span class="tag">Logisim</span>
+        <span class="tag">RISC-V</span>
+        <span class="tag">Digital Logic</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — personal project, built in the free online circuit tool Logisim</span>
+        <span>October 2024</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">Learning pipelining before building it in Verilog</h2>
+      <p>Before the <a href="risc-v-cpu.html">3-stage RISC-V CPU</a> built in Verilog for EECS 151, this was the warm-up: a 2-stage pipelined RISC-V circuit built entirely in <a href="http://www.cburch.com/logisim/" target="_blank" rel="noopener">Logisim</a>, a free online digital-logic tool where you wire up gates, multiplexers, and registers visually rather than writing HDL. It's a slower way to build a CPU than Verilog, but a good way to actually see what a pipeline register is doing — there's no simulator abstraction between you and the wires.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="alu">
+    <div class="wrap">
+      <div class="section-label">// ALU design</div>
+      <h2 class="h2-tight">From a 12-instruction mux to a 32-bit, 13-instruction ALU</h2>
+      <p>The ALU itself was designed around a multiplexer selecting between 12 sub-instructions — the real design work here wasn't the arithmetic logic so much as learning how to assign each RISC-V instruction to the right select value so the mux actually routes to the correct operation for each opcode. That mapping is easy to get subtly wrong and still have it "mostly work" until the wrong instruction hits it.</p>
+      <p>The design was then extended to 13 sub-instructions across a full 32-bit width, widening the ALU from an initial proof-of-concept scale to something that could actually operate on real RISC-V word-sized values.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>This project is smaller in scope than the Verilog build it led into, and that's the point — it's where the pipelining and instruction-decoding concepts got worked out visually, at a pace where every signal is actually traceable by eye, before committing to the same ideas in HDL for a design that actually needed to synthesize.</p>
+      <p class="note">No screenshots or the original Logisim circuit file survived from this one — this write-up is built from EJ's own description of the design decisions, not from the circuit file itself.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="risc-v-cpu.html">← The 3-stage Verilog build this led into</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

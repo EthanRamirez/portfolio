@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — RISC-V CPU Implementation</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.riscv</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#alu">ALU</a>
+      <a href="#memory">Memory</a>
+      <a href="#verification">Verification</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>RISC-V CPU Implementation</h1>
+      <div class="case-tags">
+        <span class="tag">Verilog</span>
+        <span class="tag">RISC-V</span>
+        <span class="tag">Cache Design</span>
+        <span class="tag">Pipelining</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — EECS151 (Intro to Digital Design &amp; Integrated Circuits), UC Berkeley</span>
+        <span>Final project, built with a lab partner</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">A real pipelined core, not just a toy ALU</h2>
+      <p>This project is a working implementation of a subset of RV32I — the base 32-bit RISC-V instruction set — built from scratch in Verilog: a 3-stage pipelined CPU core (<code>Riscv151.v</code>), a real set-associative write-back cache sitting in front of a realistic multi-cycle main-memory model, and a fixed-priority memory arbiter so the instruction and data caches can share one external memory port. There's no synthesis report or FPGA board photo to show from this one — what's below is built directly from the actual RTL, which is the real evidence of what was implemented.</p>
+      <p>The core handles the common RV32I instruction classes end to end: <code>LUI</code>/<code>AUIPC</code>, <code>JAL</code>/<code>JALR</code>, all six branch conditions, byte/half/word loads and stores (signed and unsigned), the full R-type/I-type ALU operation set, and a minimal CSR write path used by the test harness to detect pass/fail (<code>tohost</code>).</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="pipeline">
+    <div class="wrap">
+      <div class="section-label">// Pipeline &amp; Datapath</div>
+      <h2 class="h2-tight">Fetch → Decode/Execute → Mem/Writeback</h2>
+      <p>The core is a 3-stage pipeline (<code>pc_F</code> / <code>pc_D</code> / <code>pc_M</code> in the RTL): instructions are fetched from the icache, decoded and run through the ALU and branch comparator in the same stage, then the final stage handles data-memory access and writes the result back to the register file. Register reads happen combinationally in the decode stage, with a one-cycle-back bypass — if the instruction currently in mem/writeback is about to write the same register the decode stage is reading, the writeback value is forwarded directly instead of stalling for it to land in the register file first.</p>
+      <p>Taken branches and jumps are resolved in the decode stage and flush the instruction behind them (<code>flush_D</code>) so a wrong-path instruction never commits. A separate flush path (<code>flush_dcache_hazard</code>) handles a trickier same-cycle conflict: a store followed immediately by a load through the shared single-port data cache.</p>
+      <div class="diagram-card">
+        <svg viewBox="0 0 760 230" role="img" aria-label="Animated diagram of the 3-stage pipeline with forwarding and flush paths">
+          <rect class="dgm-box" x="20" y="70" width="140" height="60" rx="8"/>
+          <text class="dgm-label" x="90" y="95">FETCH</text>
+          <text class="dgm-sublabel" x="90" y="112">icache</text>
+
+          <rect class="dgm-box alt" x="250" y="70" width="220" height="60" rx="8"/>
+          <text class="dgm-label" x="360" y="95">DECODE / EXECUTE</text>
+          <text class="dgm-sublabel" x="360" y="112">regfile · ALU · branch compare</text>
+
+          <rect class="dgm-box" x="560" y="70" width="170" height="60" rx="8"/>
+          <text class="dgm-label" x="645" y="95">MEM / WRITEBACK</text>
+          <text class="dgm-sublabel" x="645" y="112">dcache · wb mux</text>
+
+          <path class="dgm-line" d="M160,100 L246,100"/>
+          <polygon class="dgm-arrowhead" points="246,94 258,100 246,106"/>
+          <path class="dgm-line" d="M470,100 L556,100"/>
+          <polygon class="dgm-arrowhead" points="556,94 568,100 556,106"/>
+
+          <path class="dgm-line feedback" d="M645,130 C645,178 360,178 360,130"/>
+          <polygon class="dgm-arrowhead feedback" points="354,124 360,138 368,126"/>
+          <text class="dgm-edge-label" x="502" y="196">forwarding — 1-cycle bypass of wb_data</text>
+
+          <path class="dgm-line flush" d="M360,70 C360,24 90,24 90,70"/>
+          <polygon class="dgm-arrowhead flush" points="84,64 90,78 98,66"/>
+          <text class="dgm-edge-label" x="225" y="16">flush on taken branch / jump</text>
+
+          <circle r="5" class="dgm-dot"><animateMotion dur="2.4s" repeatCount="indefinite" path="M160,100 L556,100"/></circle>
+          <circle r="4" class="dgm-dot" opacity="0.8"><animateMotion dur="3.2s" repeatCount="indefinite" path="M645,130 C645,178 360,178 360,130"/></circle>
+          <circle r="4" class="dgm-dot flush" opacity="0.75"><animateMotion dur="4.4s" repeatCount="indefinite" path="M360,70 C360,24 90,24 90,70"/></circle>
+        </svg>
+        <div class="diagram-caption">Diagram built directly from the pipeline-register and flush/forwarding signals actually in <code>Riscv151.v</code> — the cyan dot traces the one-cycle-back bypass, the pink dot traces a branch/jump flush.</div>
+      </div>
+      <h3 class="media-subtitle">The full datapath, sketched by hand</h3>
+      <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 1100px);">
+        <div class="media-item">
+          <a href="assets/risc-v/datapath-sketch.png" target="_blank" rel="noopener"><img src="assets/risc-v/datapath-sketch.png" alt="Hand-drawn diagram of the 3-stage RISC-V datapath: IF (PC_F) with the PC, IMEM and +4 adder; Decode (PC_D) with the register file, branch comparator, immediate generator, ALU and forwarding logic; Mem/WB (PC_M) with DMEM, load data formatting and the write-back mux" loading="lazy"></a>
+          <div class="media-caption">My sketch of the whole 3-stage core: IF (<code>PC_F</code>), Decode (<code>PC_D</code>), Mem/WB (<code>PC_M</code>), with the forwarding logic feeding the ALU input mux. Click to open it full size.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="alu">
+    <div class="wrap">
+      <div class="section-label">// ALU &amp; Decode</div>
+      <h2 class="h2-tight">A combinational ALU, driven by a separate decoder</h2>
+      <p>The ALU (<code>ALU.v</code>) is a straightforward 32-bit combinational block supporting add, subtract, and, or, xor, signed/unsigned less-than, shift-left, and both shift-right variants (logical and arithmetic, i.e. sign-extending). It doesn't know anything about instruction formats — a separate decoder (<code>ALUdec.v</code>) maps the opcode, <code>funct3</code>, and the add/shift-type bit (bit 30 of the instruction, which disambiguates <code>ADD</code> from <code>SUB</code> and <code>SRL</code> from <code>SRA</code>) into the actual ALU operation to run. Keeping these as two separate modules is a classic datapath/control split — it's also why they're independently testable.</p>
+      <p>Two separate testbenches exercise the ALU + decoder pair: <code>ALUTestbench.v</code> generates randomized operand pairs and runs them through every major opcode class, while <code>ALUTestVectorTestbench.v</code> instead replays a fixed, pre-computed set of input/expected-output vectors from a test-vector file — two independent ways of catching the same class of bug.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="memory">
+    <div class="wrap">
+      <div class="section-label">// Cache &amp; Memory System</div>
+      <h2 class="h2-tight">A real write-back, write-allocate cache</h2>
+      <p>The cache (<code>Cache.v</code>) is 64 lines, each 64 bytes wide, split across four 256×32 data SRAMs — one per word position in the line — plus a separate 64×32 metadata SRAM holding each line's tag, valid bit, and dirty bit. A 5-state FSM drives every request: <code>IDLE</code> waits for the CPU, <code>COMPARE_TAG</code> checks for a hit, a miss on a dirty line detours through <code>WRITE_BACK</code> before <code>REFILL</code> pulls the new line in over four 128-bit beats (the external bus is 4× wider than a CPU word), and <code>RESPOND</code> returns the data before dropping back to idle.</p>
+      <p>Because the instruction and data caches share one path to main memory, a small fixed-priority arbiter (<code>riscv_arbiter.v</code>) always favors the instruction cache when both want the bus in the same cycle, tagging each request so the response routes back to the correct cache. The memory model behind all of this (<code>ExtMemModel.v</code>) is deliberately not instant — a read takes 4 real cycles to return each 128-bit beat — which is exactly why the cache needs a refill FSM at all rather than assuming memory just answers in one cycle. (A simpler <code>no_cache_mem.v</code> model also exists in the codebase as a cache-free fallback, useful for isolating whether a bug lives in the cache or the core.)</p>
+      <div class="diagram-card">
+        <svg viewBox="0 -35 770 295" role="img" aria-label="Animated diagram of the cache controller's 5-state finite state machine">
+          <rect class="fsm-node" x="15" y="94" width="110" height="52" rx="10"/>
+          <text class="fsm-label" x="70" y="124">IDLE</text>
+
+          <rect class="fsm-node" x="220" y="94" width="140" height="52" rx="10"/>
+          <text class="fsm-label" x="290" y="124">COMPARE_TAG</text>
+
+          <rect class="fsm-node" x="410" y="14" width="140" height="52" rx="10"/>
+          <text class="fsm-label" x="480" y="44">WRITE_BACK</text>
+
+          <rect class="fsm-node" x="410" y="174" width="140" height="52" rx="10"/>
+          <text class="fsm-label" x="480" y="204">REFILL</text>
+
+          <rect class="fsm-node" x="610" y="94" width="140" height="52" rx="10"/>
+          <text class="fsm-label" x="680" y="124">RESPOND</text>
+
+          <path class="dgm-line" d="M125,120 L216,120"/>
+          <polygon class="dgm-arrowhead" points="216,114 228,120 216,126"/>
+          <text class="dgm-edge-label" x="170" y="140">cpu_req_valid</text>
+
+          <path class="dgm-line" d="M352,98 L406,53"/>
+          <polygon class="dgm-arrowhead" points="399,56 412,50 404,61"/>
+          <text class="dgm-edge-label" x="400" y="80">miss &amp; dirty</text>
+
+          <path class="dgm-line" d="M352,142 L406,187"/>
+          <polygon class="dgm-arrowhead" points="399,184 412,190 404,179"/>
+          <text class="dgm-edge-label" x="400" y="168">miss &amp; clean</text>
+
+          <path class="dgm-line" d="M480,66 L480,170"/>
+          <polygon class="dgm-arrowhead" points="474,163 480,175 486,163"/>
+          <text class="dgm-edge-label" x="500" y="120">4 beats done</text>
+
+          <path class="dgm-line" d="M550,187 L606,142"/>
+          <polygon class="dgm-arrowhead" points="597,144 610,140 601,151"/>
+
+          <path class="dgm-line feedback" d="M290,94 C290,-60 680,-60 680,94"/>
+          <polygon class="dgm-arrowhead feedback" points="674,88 680,100 688,89"/>
+          <text class="dgm-edge-label" x="485" y="-28">hit</text>
+
+          <path class="dgm-line feedback" d="M680,146 C680,248 70,248 70,146"/>
+          <polygon class="dgm-arrowhead feedback" points="64,139 70,152 78,140"/>
+          <text class="dgm-edge-label" x="375" y="243">always</text>
+
+          <circle r="5" class="dgm-dot"><animateMotion dur="4.4s" repeatCount="indefinite" path="M70,120 L290,120 L480,200 L680,120 L70,120"/></circle>
+        </svg>
+        <div class="diagram-caption">The 5 states and their transitions, straight from <code>Cache.v</code>'s state-machine logic. The dot traces the common cold-miss path: idle → compare tag → refill → respond → idle.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="verification">
+    <div class="wrap">
+      <div class="section-label">// Verification</div>
+      <h2 class="h2-tight">Testing at two levels</h2>
+      <p>At the unit level, the ALU + decoder pair is checked by the two testbenches described above. At the full-core level, <code>riscv_test_harness.v</code> wires the complete CPU to the external memory model and runs real assembled test programs against it — a program signals pass or fail by writing a specific value to the <code>tohost</code> CSR, which the harness watches every cycle, alongside a max-cycle timeout to catch anything that hangs instead of finishing cleanly.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>The interesting engineering here isn't any one module in isolation — it's getting the pieces to agree with each other under timing pressure: a pipeline that forwards results before they're officially written back, a cache that has to stall the pipeline correctly while it's mid-refill, and an arbiter making sure two caches sharing one memory port never step on each other. Those are the same classes of problem that show up in real processor design, just at a scale a class project can actually finish.</p>
+      <p>The cache FSM itself was a lesson in restraint: the first instinct is to handle every case explicitly, but for a project with a hard deadline, a simple state machine that correctly covers idle / compare-tag / refill / write-back / respond beat a more "complete" design that risked not working at all — faster prototyping came from keeping the cache simple, not from making it clever.</p>
+      <p class="note">No synthesis report, timing closure numbers, or place-and-route screenshots survived from this project — the write-up and animated diagrams above are reconstructed directly from the RTL source, not from a lab report, so they're scoped to what the code itself can support. The hand-drawn datapath sketch in the Pipeline section is the one piece of original design documentation that survived.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

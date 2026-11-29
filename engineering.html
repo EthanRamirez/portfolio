@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Robotics & Embedded Systems Engineer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-spring-green">
+
+<div class="symbol-bg" aria-hidden="true"></div>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.eng</span></a>
+    <div class="navlinks">
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Available for full-time roles</div>
+      <h1>Robotics Engineer | <span class="accent">Hardware &amp; Embedded Systems</span></h1>
+      <p class="hero-sub">EECS grad (UC Berkeley '25) building at the intersection of embedded systems, robotic manipulation, and machine vision.</p>
+      <div class="hero-cta">
+        <a href="#projects" class="btn btn-primary">View projects</a>
+        <a href="career.html" class="btn btn-ghost">Full résumé & credentials →</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <div class="wrap">
+      <div class="section-label">// 01 — Projects</div>
+      <h2>Selected builds</h2>
+      <div class="proj-rows">
+        <div>
+          <div class="proj-category-label">In Progress</div>
+          <div class="proj-row-list">
+            <div class="proj-row card">
+              <div class="proj-row-art card-art d">[ project image ]</div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">MediaPipe</span><span class="tag">ROS2</span></div>
+                <h3>Hand-Tracking Robot Arm</h3>
+                <p>Teleoperated a robot arm in real time using MediaPipe hand-tracking piped into ROS2 joint commands.
+                  <span class="note">Still in progress — not finished yet; build details, demo link/video to come.</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="proj-category-label">Robotics &amp; Perception</div>
+          <div class="proj-row-list">
+            <div class="proj-row card">
+              <div class="proj-row-art card-art a">[ project image ]</div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">Python</span><span class="tag">Opentrons OT-2</span><span class="tag">Lab Automation</span></div>
+                <h3>Lab Automation Workcell</h3>
+                <p>Automated an Opentrons OT-2 liquid-dispensing robot for LLNL's MARS research system — a Python serial-dilution protocol 11% faster than the prior one, plus remote connectivity after a direct SSH approach hit the platform's own security limits.</p>
+                <a href="lab-automation-workcell.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+            <div class="proj-row card">
+              <div class="proj-row-art card-art c"><img src="assets/manipulation-capstone/card-thumb.jpg" alt="Live YOLO detection flagging the foam-roller obstacle"></div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">YOLO</span><span class="tag">Segmentation</span><span class="tag">ROS2</span></div>
+                <h3>Manipulation Capstone</h3>
+                <p>My perception system for a 6-person capstone with Anyware Robotics, unloading objects for a UR7e arm — pivoted a bounding-box YOLO detector into a segmentation model, then built the node that turned masks into positions and orientation (point cloud + SVD) for the team's path planner.</p>
+                <a href="manipulation-capstone.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+            <div class="proj-row card">
+              <div class="proj-row-art card-art e"><img src="assets/car-project/car-top-view.jpg" alt="SIXT33N car, top-down view of the breadboard and chassis"></div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">System ID</span><span class="tag">Feedback Control</span><span class="tag">SVD/PCA</span></div>
+                <h3>SIXT33N — Voice-Controlled Car</h3>
+                <p>EECS 16B final project: calibrated a two-motor car with least-squares system ID, built open- and closed-loop control for straight driving and turning, then layered in an SVD/PCA voice classifier to drive it by spoken command.</p>
+                <a href="car-project.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="proj-category-label">Digital Design &amp; ASIC</div>
+          <div class="proj-row-list">
+            <div class="proj-row card">
+              <div class="proj-row-art card-art b">[ project image ]</div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">Verilog</span><span class="tag">RISC-V</span><span class="tag">ASIC</span></div>
+                <h3>RISC-V CPU Implementation</h3>
+                <p>A 3-stage pipelined RV32I core with a real write-back cache, forwarding, and a memory arbiter — built in Verilog for EECS 151.</p>
+                <a href="risc-v-cpu.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+            <div class="proj-row card">
+              <div class="proj-row-art card-art g">[ project image ]</div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">Logisim</span><span class="tag">RISC-V</span><span class="tag">Digital Logic</span></div>
+                <h3>Logisim 2-Stage RISC-V Processor</h3>
+                <p>A 2-stage pipelined RISC-V circuit built visually in Logisim — the warm-up project before the 3-stage Verilog CPU, where the ALU's instruction-to-operation mapping and pipelining itself first got worked out by hand.</p>
+                <a href="logisim-riscv.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="proj-category-label">Embedded &amp; Hardware</div>
+          <div class="proj-row-list">
+            <div class="proj-row card">
+              <div class="proj-row-art card-art h"><img src="assets/pcb-theremin/card-thumb.png" alt="KiCad layout of the PCB theremin board"></div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">ESP32</span><span class="tag">KiCad</span><span class="tag">PCB Design</span></div>
+                <h3>PCB Theremin</h3>
+                <p>A touchless, ESP32-driven theremin — bill of materials, KiCad schematic, and a routed PCB with vias connecting signal between layers, built end to end as a self-contained board-design project.</p>
+                <a href="pcb-theremin.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="proj-category-label">Software</div>
+          <div class="proj-row-list">
+            <div class="proj-row card">
+              <div class="proj-row-art card-art f">[ project image ]</div>
+              <div class="proj-row-body card-body">
+                <div class="card-tags"><span class="tag">Java</span><span class="tag">Procedural Gen</span><span class="tag">2D Game</span></div>
+                <h3>Build Your Own World</h3>
+                <p>A seed-based procedurally generated dungeon crawler, built in Java for CS61B's "Build a World" final project — deterministic room/hallway generation testable headlessly by the course's own autograder.</p>
+                <a href="own-world.html" class="card-link">View case study →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact">
+    <div class="wrap">
+      <div class="section-label" style="justify-content:center; display:flex;">// 02 — Contact</div>
+      <h2>Let's build something.</h2>
+      <p>Open to full-time robotics, embedded, and hardware roles. Reach out directly or find me on the usual platforms.</p>
+      <div class="contact-links">
+        <a href="mailto:honcho@emotion27.com">honcho@emotion27.com</a>
+        <a href="https://github.com/EthanRamirez" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/ethanjramirez" target="_blank" rel="noopener">LinkedIn</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by EJ · updated 2026 · <a href="engineering-career.html">Prototype: Engineering + Career combined →</a>
+</footer>
+
+<script src="js/emotion-icons-data.js"></script>
+<script src="js/symbol-bg.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

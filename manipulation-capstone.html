@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Manipulation Capstone</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.capstone</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#evolution">Evolution</a>
+      <a href="#perception">Perception</a>
+      <a href="#results">Results</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>Manipulation Capstone</h1>
+      <div class="case-tags">
+        <span class="tag">YOLO</span>
+        <span class="tag">Segmentation</span>
+        <span class="tag">Point Cloud / SVD</span>
+        <span class="tag">ROS2</span>
+      </div>
+      <div class="case-meta">
+        <span>My role — Perception (YOLO-based object detection)</span>
+        <span>Context — 6-person UC Berkeley capstone with Anyware Robotics, warehouse-unloading manipulation</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">Perception for a warehouse-unloading arm</h2>
+      <p>This was a 6-person capstone project (UC Berkeley EECS/ME) built in collaboration with Anyware Robotics, whose robots unload boxes from containers and trucks. The goal was a UR7e arm that could find a pickup target, see what else was in the scene, and plan a path around it. <strong>My piece of the project was the perception system</strong> — detecting pickup targets and obstacles from camera input and turning that into something the path planner could use. Path planning itself (first cuRobo, then a late pivot to PyRoki) was built by teammates; what's below is my own contribution, not the team's full pipeline.</p>
+      <p>Early on, the obvious alternative to a learned detector was ArUco markers: cheap, deterministic, and easy to get working fast. I set that aside for the object-detection task specifically, because the real environment wasn't going to cooperate with fiducial markers stuck to every object — the system needed to generalize to objects it hadn't been shown a marker for. (The team did still use a single ArUco tag elsewhere, on the table, for locating the work surface — a different, simpler problem than detecting the pickup objects themselves.)</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="evolution">
+    <div class="wrap">
+      <div class="section-label">// How it evolved</div>
+      <h2 class="h2-tight">From bounding boxes to segmentation</h2>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-role">Trained a bounding-box YOLO detector</div>
+          <p class="tl-desc">Labeled a dataset of pickup targets and trained an object-detection model in Colab — fast to iterate on, and it worked well in isolation.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-role">Integration broke on real data</div>
+          <p class="tl-desc">The Lab 8 perception pipeline this needed to plug into expects segmentation masks, not boxes — a bounding box doesn't tell the planner the object's actual outline, which it needs to plan a path around obstacles.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-role">Re-labeled and retrained as segmentation, locally</div>
+          <p class="tl-desc">Re-annotated the same dataset for segmentation in Label Studio and retrained the model locally rather than in Colab, to keep the training loop closer to the actual deployment environment.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-role">Built a perception node around the segmentation output</div>
+          <p class="tl-desc">Wired the segmentation masks into a perception node that converted them into something the planner could use — the detail is in the next section. The planning side that consumed this (cuRobo, then PyRoki after a lab-machine switch) was teammates' work.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="wrap">
+      <div class="section-label">// Training pipeline</div>
+      <h2 class="h2-tight">From raw frames to a validated model</h2>
+      <div class="pipeline-steps">
+        <div class="pipeline-step">
+          <div class="pipeline-step-num">01</div>
+          <h3>images_raw</h3>
+          <p>Raw image capture from the robot's camera feed, collected as the source material for annotation.</p>
+        </div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-num">02</div>
+          <h3>Label Studio annotation</h3>
+          <p>Hand-labeled segmentation masks over the raw frames — the ground truth the model needed once boxes weren't enough.</p>
+        </div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-num">03</div>
+          <h3>label_studio_to_yolo_convert</h3>
+          <p>Converted the Label Studio annotation format into the YOLO-segmentation training format.</p>
+        </div>
+        <div class="pipeline-step">
+          <div class="pipeline-step-num">04</div>
+          <h3>webcam_simple</h3>
+          <p>A lightweight live-webcam harness used to validate the trained model against the real camera feed before integrating it into the full pipeline.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="perception">
+    <div class="wrap">
+      <div class="section-label">// Perception node</div>
+      <h2 class="h2-tight">From a mask to something the planner can use</h2>
+      <p>The segmentation masks alone aren't enough for path planning — the planner needs a position, and for the obstacle, a shape and orientation. The perception node (combining techniques from two course labs) took the 2D pixel masks from the YOLO mask models, trained separately for the orange pickup block and the foam-roller obstacle, and:</p>
+      <ul class="pipeline-list">
+        <li>sampled an ordered point cloud using each mask,</li>
+        <li>took the <strong>median</strong> of the sampled points as that object's center, and</li>
+        <li>for the foam roller, used <strong>SVD</strong> to estimate its orientation, then published a quaternion/radius/length/position through a custom <code>Cylinder</code> ROS message so the planner could treat it as a real collision object.</li>
+      </ul>
+      <p class="note">Honest limitation: the block detector wasn't reliable enough to trust live — it would sometimes flag random parts of the room as the block — so for testing, the block's pickup position was hardcoded rather than detected. Only the foam-roller obstacle was detected live and consistently. That gap, and why, is detailed in the wrap-up below.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="results">
+    <div class="wrap">
+      <div class="section-label">// Testing it live</div>
+      <h2 class="h2-tight">The model in action</h2>
+      <div class="media-grid">
+        <div class="media-item">
+          <video controls playsinline preload="metadata">
+            <source src="assets/manipulation-capstone/block-detection.mp4" type="video/mp4">
+            <source src="assets/manipulation-capstone/block-detection.webm" type="video/webm">
+          </video>
+          <div class="media-caption">Live detection via the <code>webcam_simple</code> harness: the model flagging a block by color (black, here — a stand-in for the real deployment, where each color would mark a different box to pick up).</div>
+        </div>
+        <div class="media-item">
+          <video controls playsinline preload="metadata">
+            <source src="assets/manipulation-capstone/foam-roller-obstacle.mp4" type="video/mp4">
+            <source src="assets/manipulation-capstone/foam-roller-obstacle.webm" type="video/webm">
+          </video>
+          <div class="media-caption">Obstacle detection: the foam roller flagged live and reliably — the one detector that didn't need the hardcoded-position workaround.</div>
+        </div>
+        <div class="media-item">
+          <img src="assets/manipulation-capstone/detection-results-block.png" alt="Grid of block-detection results across several held-out test images, each with a bounding box and confidence score">
+          <div class="media-caption">Bounding-box detections across a batch of held-out test images, not just the one live demo above — confirms the detector wasn't just getting lucky on a single frame.</div>
+        </div>
+        <div class="media-item">
+          <img src="assets/manipulation-capstone/detection-results-obstacle.png" alt="Grid of foam-roller obstacle detection results across several held-out test images">
+          <div class="media-caption">Same check for the foam-roller obstacle, across a different batch of held-out images.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="wrap">
+      <div class="section-label">// Training data</div>
+      <h2 class="h2-tight">Segmentation masks</h2>
+      <div class="media-grid masks">
+        <div class="media-item">
+          <img src="assets/manipulation-capstone/segmentation-mask-1.png" alt="Binary segmentation mask of the pickup block">
+          <div class="media-caption">Segmentation-mask ground truth, the pickup block.</div>
+        </div>
+        <div class="media-item">
+          <img src="assets/manipulation-capstone/segmentation-mask-2.png" alt="Binary segmentation mask of the foam-roller obstacle">
+          <div class="media-caption">Segmentation-mask ground truth, the foam-roller obstacle.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="wrap">
+      <div class="section-label">// Training metrics</div>
+      <h2 class="h2-tight">How the model actually trained</h2>
+      <div class="media-grid">
+        <div class="media-item">
+          <img src="assets/manipulation-capstone/training-metrics.png" alt="Training and validation loss curves, plus precision/recall/mAP50 for both the detection boxes and the segmentation masks">
+          <div class="media-caption">Training/validation loss and precision/recall/mAP50 for both heads (boxes (B) and masks (M)) — these settled near 1.0 on the held-out validation set.</div>
+        </div>
+      </div>
+      <p class="note">To be precise about what this does and doesn't show: these are the model's own validation metrics from training, not a real-world pick-success rate — the model classifies and segments held-out test images well, which is different from "the arm picked up the block N% of the time." That end-to-end number is the genuine gap in the original work (see wrap-up).</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out, honestly</h2>
+      <p>The pivot from boxes to masks was the real lesson here — a detector that performs well on its own metric (bounding-box accuracy) can still be the wrong output format for the system it has to plug into. Rebuilding the dataset and retraining locally, closer to the deployment environment, fixed the integration rather than papering over it.</p>
+      <p>The block detector's unreliability came down to a camera-geometry issue, not just a training-data issue: the RGB and depth sensors see the scene from slightly different perspectives, so the masked point cloud could pick up stray background points, which skewed the position median enough to misplace the block. Given more time, the fix isn't more training data — it's using the RealSense camera's intrinsics directly instead of relying on a masked point cloud, plus stateful multi-frame tracking (e.g. DeepSORT) so a single bad frame doesn't break the detection.</p>
+      <p class="note">No real-world pick-success-rate number exists for this project — that's a genuine gap in the original work, not something left off this write-up. Model-level training/validation metrics do exist (see the training metrics section above).</p>
+      <p><a href="https://github.com/EthanRamirez/yoloData_106aFinalProj" target="_blank" rel="noopener">My perception-code repo →</a></p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

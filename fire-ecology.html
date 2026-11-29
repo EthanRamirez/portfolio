@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Fire Ecology</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html">Engineering Portfolio</a>
+      <a href="career.html" class="active">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.fire</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#photos">Photos</a>
+      <a href="#video">Video</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="career.html#experience" class="back-link">← Back to Career</a>
+      <h1>Fire Ecology — Santa Cruz Island</h1>
+      <div class="case-tags">
+        <span class="tag">Field research</span>
+        <span class="tag">Ecology</span>
+        <span class="tag">Data cleaning</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — Smithsonian Scholars program</span>
+        <span>September 2021 – January 2022</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">Field days on Santa Cruz Island</h2>
+      <p>Photos and field footage from the Smithsonian Scholars fire ecology program — the Fire Ecologist work on Santa Cruz Island (September 2021 – January 2022), where the job was daily field surveys of posts across the island for scrub-jay acorn caches.</p>
+      <h3 class="media-subtitle">What the work involved</h3>
+      <ul class="tl-desc-list" style="max-width: 760px; margin-top: 18px;">
+        <li>Duties consisted of every other week on the island, arriving Friday morning and departing Sunday afternoon.</li>
+        <li>Upon arriving on the island, we prepared for the PM shift and visited fire scar locations for data acquisition.</li>
+        <li>Preparation involved calibrating the rangefinder and ensuring we had enough acorns for the trip.</li>
+        <li>Observed where acorns were being cached by the Blue Jays and recorded the distance and direction using a rangefinder and compass. Uploaded data for further analysis.</li>
+        <li>Saturdays involved an AM shift and a PM shift, and on weekends away from the island we logged the data into an Excel sheet.</li>
+        <li>Used RStudio to recognize patterns in which locations were more popular than others, and which locations were unpopular and therefore better for relocation.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="case-section" id="photos">
+    <div class="wrap">
+      <div class="section-label">// Photos</div>
+      <h2 class="h2-tight">From the island</h2>
+      <div class="media-grid" style="margin-top: 28px;">
+        <div class="media-item"><img src="assets/fire-ecology/island-view.jpg" alt="Hills on Santa Cruz Island with an oak tree and the sun flaring through the branches" loading="lazy"></div>
+        <div class="media-item"><img src="assets/fire-ecology/scrub-jay.jpg" alt="A scrub-jay perched on a metal chair beside a fire pit" loading="lazy"></div>
+        <div class="media-item"><img src="assets/fire-ecology/fungus-stump.jpg" alt="A bracket fungus growing on a tree stump" loading="lazy"></div>
+        <div class="media-item"><img src="assets/fire-ecology/buds.jpg" alt="A shrub with flower buds" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="video">
+    <div class="wrap">
+      <div class="section-label">// Field video</div>
+      <h2 class="h2-tight">Walking the survey area</h2>
+      <div class="media-grid" style="margin-top: 28px; grid-template-columns: minmax(260px, 360px);">
+        <div class="media-item">
+          <video controls playsinline preload="metadata" style="width:100%; display:block; background:#000;">
+            <source src="assets/fire-ecology/field-video.mp4" type="video/mp4">
+            Your browser can't play this video.
+          </video>
+          <div class="media-caption">Field footage from the island (about 2 minutes, compressed for the web).</div>
+        </div>
+      </div>
+      <p class="note">More captions and details to come.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="career.html#experience">← Back to Career</a>
+    <a href="engineering.html">Engineering Portfolio →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

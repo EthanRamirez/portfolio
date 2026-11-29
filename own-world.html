@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Build Your Own World</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.world</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#generation">World Gen</a>
+      <a href="#avatar">Avatar</a>
+      <a href="#saveload">Save/Load</a>
+      <a href="#testing">Testing</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>Build Your Own World</h1>
+      <div class="case-tags">
+        <span class="tag">Java</span>
+        <span class="tag">Procedural Generation</span>
+        <span class="tag">2D Game</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — CS61B (Data Structures), UC Berkeley</span>
+        <span>Final project, built with a project partner</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">A world that's different every time, and the same every time</h2>
+      <p>This is CS61B's "Build a World" final project: a 2D tile-based explorer where the entire map — rooms, hallways, walls, and a coin to find — is generated from a single <code>long</code> seed. Feed it the same seed twice and you get the identical world back, down to the tile; feed it a new one and the layout, room count, and hallway routing are all different. That determinism isn't just a neat property — it's what makes the whole thing gradeable: the course's autograder can regenerate and inspect a world without ever opening a window (see <a href="#testing">Testing</a>).</p>
+      <p>The game itself is small on purpose: move with <code>WASD</code>, collect the one coin on the map to win, save and quit mid-run with <code>:Q</code> and pick up exactly where you left off later. The real engineering is underneath — the generator that turns a seed into a coherent, fully-connected floor plan every time, with no human layout involved.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="generation">
+    <div class="wrap">
+      <div class="section-label">// World Generation</div>
+      <h2 class="h2-tight">Rooms, then anchors, then hallways</h2>
+      <p>The generator (<code>World.generateBoard</code>) runs as a fixed pipeline against one shared <code>Random</code> seeded once at the start, so every stage after it is still fully determined by that one seed:</p>
+      <div class="pipeline-list">
+        <div class="pipeline-step"><span class="step-num">1</span><p><strong>Place rooms.</strong> 10–20 rectangular rooms (3×3 to 13×13) are dropped at random positions, each retried up to 50 times against the existing layout until it lands without overlapping — including a 1-tile buffer so rooms never touch directly.</p></div>
+        <div class="pipeline-step"><span class="step-num">2</span><p><strong>Find anchor points.</strong> Every void tile with exactly two wall neighbors and two void neighbors (a concave corner between two nearby rooms) gets flagged as a connection candidate.</p></div>
+        <div class="pipeline-step"><span class="step-num">3</span><p><strong>Connect close rooms.</strong> Anchors sitting directly between two rooms one tile apart get punched straight through into floor, closing short gaps without a corridor.</p></div>
+        <div class="pipeline-step"><span class="step-num">4</span><p><strong>Carve hallways.</strong> Remaining anchors spawn a corridor that rays outward in a direction with a clear line to a wall, carving tile-by-tile until it hits one — this is what actually stitches every room in the world into one connected map.</p></div>
+        <div class="pipeline-step"><span class="step-num">5</span><p><strong>Add turns, clean up walls, place the coin.</strong> A few straight hallways get a dogleg turn added for visual variety, a wall-consistency pass catches dead-end hallway tiles missing a proper wall, and finally one coin is dropped on any walkable, non-avatar tile.</p></div>
+      </div>
+      <p>The little render below isn't live-generated — it's a hand-drawn snapshot of what the pipeline above actually produces: two rooms, a straight hallway between them, the avatar spawned in one room, the coin waiting in the other.</p>
+      <div class="game-panel" style="margin-top:28px;">
+        <div class="game-panel-head"><span>// SAMPLE LAYOUT</span><span>80×40 world</span></div>
+        <pre class="game-grid" aria-hidden="true"><span class="gt-wall">##############################</span>
+<span class="gt-wall">#</span><span class="gt-floor">........</span><span class="gt-wall">############</span><span class="gt-floor">........</span><span class="gt-wall">#</span>
+<span class="gt-wall">#</span><span class="gt-floor">..</span><span class="gt-avatar">@</span><span class="gt-floor">.....</span><span class="gt-wall">#</span><span class="gt-hall">hhhhhhhhhh</span><span class="gt-wall">#</span><span class="gt-floor">.......</span><span class="gt-door">D</span><span class="gt-wall">#</span>
+<span class="gt-wall">#</span><span class="gt-floor">........</span><span class="gt-wall">############</span><span class="gt-floor">........</span><span class="gt-wall">#</span>
+<span class="gt-wall">##############################</span></pre>
+        <p class="game-caption"><span class="gt-avatar" style="font-weight:700;">@</span> avatar · <span class="gt-floor">·</span> floor · <span class="gt-hall">·</span> hallway · <span class="gt-door">▢</span> coin · <span class="gt-wall">#</span> wall</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="avatar">
+    <div class="wrap">
+      <div class="section-label">// Avatar &amp; Interaction</div>
+      <h2 class="h2-tight">Movement, a win condition, and a couple of sprites</h2>
+      <p>The avatar spawns on any walkable tile and moves one tile per keypress (<code>W</code>/<code>A</code>/<code>S</code>/<code>D</code>), with every move checked against the board so it can't walk through a wall or off the map. The menu also lets you swap the default tile for one of two custom sprites (a frog or a hummingbird) before starting — picked by number, confirmed with <code>M</code>. Win condition is deliberately simple: the board is scanned every frame for the one remaining coin tile, and the moment it's gone, the game drops into a win screen.</p>
+      <p class="note">One small, honest artifact of the build: the custom avatar sprites load from an absolute file path on the original dev machine rather than a path relative to the project — exactly the kind of shortcut that's easy to take when the thing just needs to run for a demo and the autograder doesn't care about sprite art at all.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="saveload">
+    <div class="wrap">
+      <div class="section-label">// Save &amp; Load</div>
+      <h2 class="h2-tight">Quit mid-run, come back to the same world</h2>
+      <p>Hitting <code>:Q</code> mid-game writes three things to flat text files: the world seed, the entire board serialized tile-by-tile as a grid of characters (wall / void / floor / coin), and the avatar's current position plus its full movement history. Loading reverses exactly that — rebuild the world from the saved seed, restore the saved tile grid over it, and drop the avatar back at its last position. Because the world is a pure function of its seed, saving the seed and the moves made against it is enough to reconstruct an identical session, not just an approximation of one.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="testing">
+    <div class="wrap">
+      <div class="section-label">// Testing</div>
+      <h2 class="h2-tight">Headless, via the course's autograder hook</h2>
+      <p><code>AutograderBuddy.getWorldFromInput</code> is the hook the course's autograder calls directly: it takes a command string like a seed plus a sequence of keystrokes (<code>N123SwwddsSaa:Q</code>-style), replays those moves against the generated world with no rendering at all, and returns the resulting tile grid for the grader to inspect. That's only possible because generation and movement are both deterministic — same seed, same moves in, same board out, every time — which is exactly the property the whole generation pipeline above was built to guarantee.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>The hard part of a procedural generator like this isn't placing rooms — it's guaranteeing every room ends up reachable from every other one, using nothing but local tile-neighbor checks and a seeded random stream, and having it hold up under an autograder that will throw seeds at it that were never eyeballed by a human. That's a different kind of correctness problem than most class assignments, closer to "does this always produce a valid world" than "does this pass these five test cases."</p>
+      <p class="note">This page was written directly from the project's Java source — there's no README, design doc, or gameplay screenshot to pull from yet. If a recording or screenshots of it actually running turn up, they'd be a solid addition here.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

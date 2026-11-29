@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — PCB Theremin</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.theremin</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#block-diagram">Block diagram</a>
+      <a href="#pcb">PCB Design</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>PCB Theremin</h1>
+      <div class="case-tags">
+        <span class="tag">ESP32</span>
+        <span class="tag">KiCad</span>
+        <span class="tag">PCB Design</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — personal project</span>
+        <span>May 2024</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">An ESP32-driven take on a theremin</h2>
+      <p>A theremin is normally played without touching it — hand position relative to an antenna changes a signal, which changes the pitch. This build takes the same idea of touchless, continuous control and implements it around an ESP32, applying a voltage-step technique to generate the varying signal, with a bill of materials put together from scratch for the build.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="block-diagram">
+    <div class="wrap">
+      <div class="section-label">// System</div>
+      <h2 class="h2-tight">How the pieces connect</h2>
+      <p>A microcontroller sits at the center. The theremin antenna feeds it a distance reading, and it drives the speaker with a PWM signal. A USB connection links it to a computer, and a regulator ties together the 5V USB charge connector, the 7.4V LiPo battery and the 3.3V supply for the microcontroller.</p>
+      <div class="media-grid" style="margin-top: 28px; grid-template-columns: minmax(280px, 560px);">
+        <div class="media-item">
+          <img src="assets/pcb-theremin/block-diagram.png" alt="Block diagram of the PCB theremin: the theremin antenna sends a uint32_t distance to the microcontroller, the microcontroller sends uint8_t positions as PWM to the speaker, USB connects to the microcontroller, and a regulator links the microcontroller (3.3V), the USB charge connector (5V) and the LiPo battery (7.4V)" loading="lazy">
+          <div class="media-caption">Block diagram of the theremin board: signals in black, power in red.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="pcb">
+    <div class="wrap">
+      <div class="section-label">// PCB design</div>
+      <h2 class="h2-tight">Schematic to board in KiCad</h2>
+      <p>The circuit was captured as a schematic in KiCad first, then moved into KiCad's PCB editor to lay out the actual board — placing components, routing copper traces between them, and connecting the signal between layers with vias where a trace needed to cross from one side of the board to the other.</p>
+      <div class="media-grid" style="margin-top: 28px;">
+        <div class="media-item">
+          <img src="assets/pcb-theremin/pcb-layout.png" alt="KiCad PCB editor view of the routed theremin board, showing copper traces and vias on one layer" loading="lazy">
+          <div class="media-caption">The routed board in KiCad's PCB editor (theremin_v2) — one copper layer's traces and the vias that carry signal to the other side.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>A small, self-contained project end to end — bill of materials, schematic, and PCB layout — rather than a subsystem built as part of a bigger team project. It's the kind of build that stays useful as a sandbox for board-design practice regardless of what gets built on it next.</p>
+      <p class="note">Only a block diagram and a screenshot of the PCB layout survived from this one — no schematic/Gerber files or photos of the finished board — so the write-up is built from EJ's own description of the build plus those two views.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

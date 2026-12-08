@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — SIXT33N Voice-Controlled Car</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="three-canvas" aria-hidden="true"></canvas>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html" class="active">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<header>
+  <nav class="wrap">
+    <a href="index.html" class="logo">EJ<span>.car</span></a>
+    <div class="navlinks">
+      <a href="#overview">Overview</a>
+      <a href="#system-id">System ID</a>
+      <a href="#controls">Controls</a>
+      <a href="#demo">Demo</a>
+      <a href="#voice">Voice</a>
+      <a href="#wrapup">Wrap-up</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <section class="case-hero">
+    <div class="wrap">
+      <a href="engineering.html#projects" class="back-link">← Back to Engineering Portfolio</a>
+      <h1>SIXT33N — Voice-Controlled Car</h1>
+      <div class="case-tags">
+        <span class="tag">System ID</span>
+        <span class="tag">Feedback Control</span>
+        <span class="tag">SVD/PCA</span>
+        <span class="tag">Arduino</span>
+      </div>
+      <div class="case-meta">
+        <span>Context — EECS 16B (Designing Information Devices &amp; Systems II), UC Berkeley, Spring 2024</span>
+        <span>Final lab project, built with my lab group</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="overview">
+    <div class="wrap">
+      <div class="section-label">// Overview</div>
+      <h2 class="h2-tight">A car that drives straight, turns on command, and listens</h2>
+      <p>SIXT33N is the two-motor car platform used in EECS 16B's lab sequence — an Arduino, a breadboard full of motor drivers and a sound-detector front end, and two DC motors on an acrylic chassis. The semester builds it up in three stages: first make it drive straight at all, then make it correct itself and turn on command, and finally replace the remote control with your own voice.</p>
+      <p>Each stage below is a real control or signal-processing problem, not just a wiring exercise — least-squares system identification, open- vs. closed-loop feedback stability, and SVD-based dimensionality reduction for classification all show up in the same small robot.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="system-id">
+    <div class="wrap">
+      <div class="section-label">// System ID</div>
+      <h2 class="h2-tight">Calibrating two motors that don't agree</h2>
+      <p>The two drive motors don't respond identically to the same input — one is faster than the other at a given PWM value, which left uncorrected just turns the car. We modeled each motor's velocity response to its PWM input with a linear least-squares fit, giving each wheel its own sensitivity term (θ) and constant offset (β): θ<sub>l</sub> = 0.070, θ<sub>r</sub> = 0.132, β<sub>l</sub> = −52.3, β<sub>r</sub> = −43.2.</p>
+      <p>The PWM range for fine-grained data collection (120–180) was chosen specifically because it gave an overlapping, roughly linear region between the two wheels' velocity curves — we picked the operating point v* = 62.5 right in the middle of that overlap, so neither wheel has to work at the edge of its range just to match the other.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="controls">
+    <div class="wrap">
+      <div class="section-label">// Feedback control</div>
+      <h2 class="h2-tight">Open loop gets it moving. Closed loop keeps it honest.</h2>
+      <p>Open-loop control just feeds each wheel its calibrated PWM value and hopes — simple, but it can't correct for anything that happens after it starts moving (uneven flooring, friction, small manufacturing differences between the two motors). Closed-loop control compares the two wheels' actual velocities and feeds the difference back into the input, driving the velocity error toward zero so the car corrects itself in real time instead of drifting.</p>
+      <p>Turning works by deliberately lying to the controller: the car is tricked into thinking it has drifted off-course by some amount, which makes the same straight-driving feedback loop steer it in the intended direction instead. Getting the feedback gains right also meant reasoning about the system's eigenvalue (1 − f<sub>l</sub> − f<sub>r</sub>) — pick it too close to the stability boundary and the car oscillates side to side instead of settling.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="demo">
+    <div class="wrap">
+      <div class="section-label">// Demo</div>
+      <h2 class="h2-tight">Straight-driving drift vs. a commanded turn</h2>
+      <div class="media-grid">
+        <div class="media-item">
+          <video controls playsinline preload="metadata" poster="assets/car-project/car-top-view.jpg">
+            <source src="assets/car-project/notStraight-car.mp4" type="video/mp4">
+            <source src="assets/car-project/notStraight-car.webm" type="video/webm">
+          </video>
+          <div class="media-caption">Overhead view: the car drifting off a straight line — exactly the kind of error the closed-loop controller above was built to correct.</div>
+        </div>
+        <div class="media-item">
+          <video controls playsinline preload="metadata" poster="assets/car-project/car-top-view.jpg">
+            <source src="assets/car-project/twirl-car.mp4" type="video/mp4">
+            <source src="assets/car-project/twirl-car.webm" type="video/webm">
+          </video>
+          <div class="media-caption">Overhead view: the car executing a commanded turn using the δ-trick described above.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="voice">
+    <div class="wrap">
+      <div class="section-label">// Voice classification</div>
+      <h2 class="h2-tight">Driving it by voice: SVD/PCA on audio recordings</h2>
+      <p>The last stage replaces manual control with four spoken command words — we chose <em>watermelon</em>, <em>pear</em>, <em>helicopter</em>, and <em>banana</em> specifically because they differ in syllable count and emphasis, which keeps their recordings well-separated after dimensionality reduction rather than collapsing toward each other.</p>
+      <p>Each recording is preprocessed by taking its amplitude envelope — a lightweight representation that's cheap enough to run on an Arduino — then projected down to 3 dimensions using the top 3 principal components (via SVD) of the training set. A new recording is classified by nearest distance to one of the four training-word centroids in that 3D space, gated by two thresholds: a loudness threshold (reject anything too quiet to be a real command) and a Euclidean threshold (reject anything too far from any centroid to be confidently classified). Tuning those thresholds was the hard part — too strict and the car ignores real commands, too loose and it reacts to hallway noise.</p>
+      <p class="note">Live classification was noticeably less reliable than the held-out test set from the lab itself — ambient noise in the hallway where we tested differed enough from the quieter room the training data was recorded in to shift the live recordings' distribution.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="wrapup">
+    <div class="wrap">
+      <div class="section-label">// Wrap-up</div>
+      <h2 class="h2-tight">What this proved out</h2>
+      <p>The throughline across all three stages is the same idea applied at different scales: fit a simple linear model to real, noisy hardware data, then use that model to correct for what you can't control directly — a mismatched motor, a drifting heading, or a noisy audio environment. The voice-classification stage in particular is a nice small-scale demonstration of why dimensionality reduction (SVD/PCA) is useful beyond pure data compression — it's what made nearest-centroid classification tractable on something as constrained as an Arduino.</p>
+      <p class="note">The car's own Arduino implementation code wasn't available to include here — this write-up is built from the team's final lab report and the demo footage above, not the source files. No accuracy/success-rate figures beyond what's described above were recorded in the report.</p>
+    </div>
+  </section>
+
+  <div class="wrap case-cta">
+    <a href="engineering.html#projects">← Back to Engineering Portfolio</a>
+    <a href="career.html">Career Building →</a>
+  </div>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/wireframe.js"></script>
+<script src="js/section-nav.js"></script>
+
+</body>
+</html>

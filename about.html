@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — About Me</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="engineering.html">Engineering Portfolio</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html"><img src="assets/brand/emotion-wordmark-crop.svg" alt="Clothing" class="sitebar-wordmark"></a>
+      <a href="about.html" class="active">About</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="hero hero-compact">
+    <div class="wrap">
+      <div class="eyebrow">Available for full-time roles</div>
+      <h1>What's <span class="goood-word">g<span class="o-bounce" style="animation-delay:0s">o</span><span class="o-bounce" style="animation-delay:0.12s">o</span><span class="o-extra-outer"><span class="o-bounce" style="animation-delay:0.24s">o</span></span>d</span> — name is <span class="accent">Ethan Joaquin</span>, but call the kid <span class="accent-cyan">EJ</span>.</h1>
+    </div>
+  </section>
+
+  <section class="section-tight">
+    <div class="wrap">
+      <div class="bio-grid hero-bio-grid">
+        <div class="bio-photo-col">
+          <div class="bio-photo"><img src="assets/bio/emotion-photo.jpg" alt="Young Ethan Joaquin, 'Joaquin the Kid,' on a birthday card with the E-MOTION wordmark doodled over the photo"></div>
+          <div class="caption-ticker" id="caption-ticker" role="complementary" aria-label="Rotating captions — hover to pause" title="Hover to pause"></div>
+          <div class="inline-wordmark">
+            <canvas id="welcome-canvas" aria-label="E-MOTION wordmark spinning in 3D"></canvas>
+          </div>
+        </div>
+        <div class="bio-copy">
+          <p>A recent <span class="hover-cursor-cal highlight-copper">graduate</span>.</p>
+
+          <p><span id="job-trigger" class="hover-note hover-cursor-job highlight-cyan" data-note="pray for me 🙏🏽🙏🏽" tabindex="0" role="button" aria-haspopup="dialog" aria-label="While I seek employment — click for a side quest">While I seek employment</span>, I built a website.</p>
+
+          <p>I'm also working on my brand — ouuhh queue <span id="unreleased-trigger" tabindex="0" role="button">Unreleased Leak</span>!</p>
+
+          <p>Know this:<br><em>"Keep your head high, and your nose to the ground; stand tall and face it all"</em></p>
+          <p class="hero-signature"><span class="hover-note hover-note-wide" data-note="To whoever is reading this, give yourself a pat on the back; you're doing great!!! I love an optimistic life, and everyone deserves happiness." tabindex="0">e-motionally,</span><br>Joaquin the Kid</p>
+        </div>
+      </div>
+
+      <div id="hobbies" style="margin-top: 64px;">
+        <div class="section-label">// Hobbies</div>
+        <h2 class="h2-tight">When I'm not building things</h2>
+        <div class="diff-grid" style="margin-top: 24px;">
+          <div class="diff-card">
+            <div class="diff-icon">// SPORTS</div>
+            <h3>Dodgers, Lakers &amp; the Wolves</h3>
+            <p>Excited to see the Wolves play even though Anthony E. is currently injured; with a healthy team they can win a championship.</p>
+          </div>
+          <div class="diff-card">
+            <div class="diff-icon">// BUILDING</div>
+            <h3>Legos</h3>
+            <p>I build Legos, and the last one I built was an Iron Man head statue.</p>
+          </div>
+          <div class="diff-card">
+            <div class="diff-icon">// IN PROGRESS</div>
+            <h3>Calisthenics</h3>
+            <p>Working on doing a handstand.</p>
+          </div>
+          <div class="diff-card">
+            <div class="diff-icon">// MOVEMENT</div>
+            <h3>Activity</h3>
+            <p>If I'm not playing basketball, I'm most likely running or doing push-ups.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-cta">
+        <a href="engineering.html" class="btn btn-primary">See the engineering work</a>
+        <a href="career.html" class="btn btn-ghost">Career toolkit →</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<audio id="unreleased-audio" src="assets/misc/unreleased-leak.mp3" preload="none" loop></audio>
+
+<!-- EECS click-to-play video -->
+<div class="lightbox" id="eecs-lightbox" aria-hidden="true" role="dialog" aria-label="EECS mindset clip">
+  <div class="lightbox-backdrop" data-close></div>
+  <div class="lightbox-panel">
+    <button class="lightbox-close" data-close aria-label="Close">&times;</button>
+    <div class="lightbox-eyebrow">// consistency, allegedly</div>
+    <video id="eecs-video" controls playsinline>
+      <source src="assets/misc/eecs-clip.mp4" type="video/mp4">
+      <source src="assets/misc/eecs-clip.webm" type="video/webm">
+    </video>
+  </div>
+</div>
+
+<!-- "While I seek employment" random-fact side quest -->
+<div class="lightbox" id="survey-lightbox" aria-hidden="true" role="dialog" aria-label="Random fact side quest">
+  <div class="lightbox-backdrop" data-close></div>
+  <div class="lightbox-panel survey-panel">
+    <button class="lightbox-close" data-close aria-label="Close">&times;</button>
+    <div class="survey-body" id="survey-body"></div>
+  </div>
+</div>
+
+<script src="js/side-quest.js"></script>
+<script src="js/captions.js"></script>
+<script src="js/ticker.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/emotion-geo-data.js"></script>
+<script src="js/welcome.js"></script>
+
+</body>
+</html>

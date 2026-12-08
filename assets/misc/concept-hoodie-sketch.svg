@@ -1,0 +1,16 @@
+<svg viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sketch of a figure wearing a hoodie with the e-motion wordmark on the chest">
+  <circle cx="150" cy="26" r="15" fill="none" stroke="#BAC2D6" stroke-width="2.5"/>
+  <path d="M118,52 Q150,36 182,52 L190,70 Q150,58 110,70 Z" fill="#24314A" stroke="#8891A8" stroke-width="2"/>
+  <path d="M110,70 L90,130 L210,130 L190,70 Q150,84 110,70 Z" fill="#24314A" stroke="#8891A8" stroke-width="2"/>
+  <path d="M110,70 L70,118 L85,126 L116,86 Z" fill="#24314A" stroke="#8891A8" stroke-width="2"/>
+  <path d="M190,70 L230,118 L215,126 L184,86 Z" fill="#24314A" stroke="#8891A8" stroke-width="2"/>
+  <line x1="140" y1="70" x2="137" y2="98" stroke="#8891A8" stroke-width="2"/>
+  <line x1="160" y1="70" x2="163" y2="98" stroke="#8891A8" stroke-width="2"/>
+  <defs>
+    <linearGradient id="wmGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E39A4B"/>
+      <stop offset="1" stop-color="#5FE0D0"/>
+    </linearGradient>
+  </defs>
+  <text x="150" y="112" text-anchor="middle" font-family="'JetBrains Mono', monospace" font-size="13" letter-spacing="1" fill="url(#wmGrad)">e-motion</text>
+</svg>

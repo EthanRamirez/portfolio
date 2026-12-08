@@ -32,6 +32,7 @@
       <a href="#alu">ALU</a>
       <a href="#memory">Memory</a>
       <a href="#verification">Verification</a>
+      <a href="#outcome">Outcome</a>
       <a href="#wrapup">Wrap-up</a>
     </div>
   </nav>
@@ -59,7 +60,7 @@
     <div class="wrap">
       <div class="section-label">// Overview</div>
       <h2 class="h2-tight">A real pipelined core, not just a toy ALU</h2>
-      <p>This project is a working implementation of a subset of RV32I — the base 32-bit RISC-V instruction set — built from scratch in Verilog: a 3-stage pipelined CPU core (<code>Riscv151.v</code>), a real set-associative write-back cache sitting in front of a realistic multi-cycle main-memory model, and a fixed-priority memory arbiter so the instruction and data caches can share one external memory port. There's no synthesis report or FPGA board photo to show from this one — what's below is built directly from the actual RTL, which is the real evidence of what was implemented.</p>
+      <p>This project is an implementation of a subset of RV32I — the base 32-bit RISC-V instruction set — built from scratch in Verilog: a 3-stage pipelined CPU core (<code>Riscv151.v</code>) that was implemented and tested, a direct-mapped write-back cache designed to sit in front of a realistic multi-cycle main-memory model, and a fixed-priority memory arbiter so the instruction and data caches can share one external memory port. The core worked; the cache did not reach a fully working, integrated state before the deadline, and the Outcome section below covers where it got stuck. There's no synthesis report or FPGA board photo to show from this one — what's here comes from the RTL, the project report, and my own design diagrams and notes.</p>
       <p>The core handles the common RV32I instruction classes end to end: <code>LUI</code>/<code>AUIPC</code>, <code>JAL</code>/<code>JALR</code>, all six branch conditions, byte/half/word loads and stores (signed and unsigned), the full R-type/I-type ALU operation set, and a minimal CSR write path used by the test harness to detect pass/fail (<code>tohost</code>).</p>
     </div>
   </section>
@@ -70,6 +71,9 @@
       <h2 class="h2-tight">Fetch → Decode/Execute → Mem/Writeback</h2>
       <p>The core is a 3-stage pipeline (<code>pc_F</code> / <code>pc_D</code> / <code>pc_M</code> in the RTL): instructions are fetched from the icache, decoded and run through the ALU and branch comparator in the same stage, then the final stage handles data-memory access and writes the result back to the register file. Register reads happen combinationally in the decode stage, with a one-cycle-back bypass — if the instruction currently in mem/writeback is about to write the same register the decode stage is reading, the writeback value is forwarded directly instead of stalling for it to land in the register file first.</p>
       <p>Taken branches and jumps are resolved in the decode stage and flush the instruction behind them (<code>flush_D</code>) so a wrong-path instruction never commits. A separate flush path (<code>flush_dcache_hazard</code>) handles a trickier same-cycle conflict: a store followed immediately by a load through the shared single-port data cache.</p>
+      <p>Compared with the 5-stage pipeline from CS 61C, instruction decode is merged with execute, and memory access is merged with writeback, which simplifies the control logic and the pipelining overall. The memories are synchronous (SRAMs with a 1-cycle read): the instruction cache is read in fetch using <code>pc_F</code> and its output is captured in the fetch-to-decode pipeline register, while the data-cache address is computed by the ALU in decode (<code>alu_result_D</code>) and the memory operation completes in the last stage.</p>
+      <p>The expected critical path was the ALU followed by the branch comparison in decode, since it has to settle inside one cycle to give both the result and whether the PC must be redirected and the pipeline flushed. Memory was the other worry, because the memory system can do only one read or one write per cycle. To handle data hazards, <code>wb_data</code> from the last stage is forwarded straight to the decode-stage operands (<code>rs1_val_D</code>, <code>rs2_val_D</code>) whenever <code>rd_M</code> matches <code>rs1_D</code> or <code>rs2_D</code>. Everything else is resolved with stalls and flushes (<code>flush_D</code>, <code>flush_M</code>) that insert NOPs; jumps always insert one, taken or not, so only the one instruction behind them is flushed. Flushing was something we didn't plan for until we started debugging the core.</p>
+      <p>Stalling comes from two places. Every store stalls, because a load right behind a store can't read and write the single-port data cache in the same cycle (a better version would stall only on an adjacent store-then-load pair). The cache controller also drives an external stall input that freezes all pipeline registers during a miss or any other multi-cycle memory operation.</p>
       <div class="diagram-card">
         <svg viewBox="0 0 760 230" role="img" aria-label="Animated diagram of the 3-stage pipeline with forwarding and flush paths">
           <rect class="dgm-box" x="20" y="70" width="140" height="60" rx="8"/>
@@ -103,7 +107,15 @@
         </svg>
         <div class="diagram-caption">Diagram built directly from the pipeline-register and flush/forwarding signals actually in <code>Riscv151.v</code> — the cyan dot traces the one-cycle-back bypass, the pink dot traces a branch/jump flush.</div>
       </div>
-      <h3 class="media-subtitle">The full datapath, sketched by hand</h3>
+      <h3 class="media-subtitle">The full datapath, drawn in draw.io</h3>
+      <p>The whole core in one diagram, with the three stages marked by dashed lines: fetch (PC, the +4 adder, the PC mux and IMEM), decode/execute (the register file, branch comparator, immediate generator, the two ALU input muxes, the ALU and the forwarding logic) and memory/writeback (DMEM, load-extend, the <code>PC_M+4</code> adder and the write-back mux that produces <code>wb_data</code>).</p>
+      <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/risc-v/datapath-drawio.png" target="_blank" rel="noopener"><img src="assets/risc-v/datapath-drawio.png" alt="draw.io diagram of the 3-stage RISC-V datapath on a dark grid: stage 0 fetch with PC, +4 adder, PC mux and IMEM; stage 1 decode and execute with register file, branch comparator, immediate generator, ALU, ALU input muxes and forwarding logic; stage 2 with DMEM, load-extend, PC_M+4 adder and the write-back mux producing wb_data" loading="lazy"></a>
+          <figcaption class="media-caption">The full datapath, drawn in draw.io. Click to open it full size.</figcaption>
+        </figure>
+      </div>
+      <h3 class="media-subtitle" style="margin-top: 36px;">The same datapath, sketched by hand</h3>
       <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 1100px);">
         <div class="media-item">
           <a href="assets/risc-v/datapath-sketch.png" target="_blank" rel="noopener"><img src="assets/risc-v/datapath-sketch.png" alt="Hand-drawn diagram of the 3-stage RISC-V datapath: IF (PC_F) with the PC, IMEM and +4 adder; Decode (PC_D) with the register file, branch comparator, immediate generator, ALU and forwarding logic; Mem/WB (PC_M) with DMEM, load data formatting and the write-back mux" loading="lazy"></a>
@@ -118,6 +130,7 @@
       <div class="section-label">// ALU &amp; Decode</div>
       <h2 class="h2-tight">A combinational ALU, driven by a separate decoder</h2>
       <p>The ALU (<code>ALU.v</code>) is a straightforward 32-bit combinational block supporting add, subtract, and, or, xor, signed/unsigned less-than, shift-left, and both shift-right variants (logical and arithmetic, i.e. sign-extending). It doesn't know anything about instruction formats — a separate decoder (<code>ALUdec.v</code>) maps the opcode, <code>funct3</code>, and the add/shift-type bit (bit 30 of the instruction, which disambiguates <code>ADD</code> from <code>SUB</code> and <code>SRL</code> from <code>SRA</code>) into the actual ALU operation to run. Keeping these as two separate modules is a classic datapath/control split — it's also why they're independently testable.</p>
+      <p>The rest of the datapath is conventional: a 32-entry register file with combinational reads and a synchronous write, an immediate generator for I-, S-, B-, U- and J-type instructions, and a branch comparator for BEQ, BNE, BLT, BGE, BLTU and BGEU. Control signals (<code>reg_wen_D</code>, <code>mem_op_D</code>, <code>mem_size_D</code>, <code>use_imm_D</code>, <code>branch_D</code>, <code>jump_D</code>) come from case statements over <code>opcode_D</code>, <code>funct3_D</code> and <code>funct7_D</code> in the decode stage. That was chosen over a ROM table because it was easier to change during debugging and to add instructions to without regenerating ROM contents. The cost is a longer critical path, since a ROM lookup is faster than the chain of comparisons.</p>
       <p>Two separate testbenches exercise the ALU + decoder pair: <code>ALUTestbench.v</code> generates randomized operand pairs and runs them through every major opcode class, while <code>ALUTestVectorTestbench.v</code> instead replays a fixed, pre-computed set of input/expected-output vectors from a test-vector file — two independent ways of catching the same class of bug.</p>
     </div>
   </section>
@@ -125,8 +138,8 @@
   <section class="case-section" id="memory">
     <div class="wrap">
       <div class="section-label">// Cache &amp; Memory System</div>
-      <h2 class="h2-tight">A real write-back, write-allocate cache</h2>
-      <p>The cache (<code>Cache.v</code>) is 64 lines, each 64 bytes wide, split across four 256×32 data SRAMs — one per word position in the line — plus a separate 64×32 metadata SRAM holding each line's tag, valid bit, and dirty bit. A 5-state FSM drives every request: <code>IDLE</code> waits for the CPU, <code>COMPARE_TAG</code> checks for a hit, a miss on a dirty line detours through <code>WRITE_BACK</code> before <code>REFILL</code> pulls the new line in over four 128-bit beats (the external bus is 4× wider than a CPU word), and <code>RESPOND</code> returns the data before dropping back to idle.</p>
+      <h2 class="h2-tight">A direct-mapped, write-back cache</h2>
+      <p>The cache (<code>Cache.v</code>) is direct-mapped and write-back: 64 lines of 16 words (512 bits) each. With only one possible slot per address, there's no replacement policy to build. The data sits in four 256×32 SRAMs, and a separate 64×32 metadata SRAM holds each line's valid bit, dirty bit and 20-bit tag. A 5-state FSM drives every request: <code>IDLE</code> waits for the CPU, <code>COMPARE_TAG</code> checks for a hit, a miss on a dirty line detours through <code>WRITE_BACK</code> before <code>REFILL</code> pulls the new line in over four 128-bit beats (the external bus is 4× wider than a CPU word), and <code>RESPOND</code> returns the data before dropping back to idle.</p>
       <p>Because the instruction and data caches share one path to main memory, a small fixed-priority arbiter (<code>riscv_arbiter.v</code>) always favors the instruction cache when both want the bus in the same cycle, tagging each request so the response routes back to the correct cache. The memory model behind all of this (<code>ExtMemModel.v</code>) is deliberately not instant — a read takes 4 real cycles to return each 128-bit beat — which is exactly why the cache needs a refill FSM at all rather than assuming memory just answers in one cycle. (A simpler <code>no_cache_mem.v</code> model also exists in the codebase as a cache-free fallback, useful for isolating whether a bug lives in the cache or the core.)</p>
       <div class="diagram-card">
         <svg viewBox="0 -35 770 295" role="img" aria-label="Animated diagram of the cache controller's 5-state finite state machine">
@@ -174,8 +187,45 @@
 
           <circle r="5" class="dgm-dot"><animateMotion dur="4.4s" repeatCount="indefinite" path="M70,120 L290,120 L480,200 L680,120 L70,120"/></circle>
         </svg>
-        <div class="diagram-caption">The 5 states and their transitions, straight from <code>Cache.v</code>'s state-machine logic. The dot traces the common cold-miss path: idle → compare tag → refill → respond → idle.</div>
+        <div class="diagram-caption">The 5 states and their transitions, straight from <code>Cache.v</code>'s state-machine logic. The dot traces the common cold-miss path: idle → compare tag → refill → respond → idle. In my own sketch below, every miss goes through Write Back, which checks the dirty bit — the same behavior, with the dirty/clean split drawn inside that state instead of as two edges.</div>
       </div>
+      <h3 class="media-subtitle">The cache, drawn out</h3>
+      <p>My diagram of the direct-mapped cache. On the left, the request address split into tag, index and offset; the metadata SRAM, whose output is a valid bit, a dirty bit and a tag; and the four data SRAMs that together hold one 16-word line, each with its own write mask and write enable. On the right, the logic around them: selecting a word out of the SRAM output, the hit/miss logic (<code>cache_hit</code> and <code>cache_miss</code> combined with <code>cpu_req_write</code> and the dirty bit), the valid-request gate that starts the tag comparator in the idle state, the tag comparator (<code>meta_tag == addr_tag</code> ANDed with <code>meta_valid</code> gives <code>cache_hit</code>), and the data comparison that raises <code>cpu_resp_valid</code>.</p>
+      <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/risc-v/cache-direct-mapped.png" target="_blank" rel="noopener"><img src="assets/risc-v/cache-direct-mapped.png" alt="Hand-drawn diagram of the direct-mapped cache on a dark background: address fields, metadata SRAM, four data SRAMs, word-select mux, hit/miss logic, valid-request gate, tag comparator and data comparison" loading="lazy"></a>
+          <figcaption class="media-caption">Direct-mapped cache diagram: address fields, metadata and data SRAMs, and the hit/miss, tag-compare and data-compare logic. Click to open it full size.</figcaption>
+        </figure>
+      </div>
+      <h3 class="media-subtitle" style="margin-top: 36px;">The cache FSM, sketched</h3>
+      <p>The controller as I sketched it: reset into idle, wait there until <code>cpu_req_valid</code>, then lookup/tag comparison (read the requested tag and check <code>meta_tag == addr_tag</code>). A hit goes straight to respond; a miss goes to write back, which checks the dirty bit, then to refill, which goes to main memory and updates the SRAMs (about 16 cycles), then to respond. Respond handles the read or write and returns to idle once the CPU request has been answered.</p>
+      <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 720px);">
+        <figure class="media-item">
+          <a href="assets/risc-v/cache-fsm.png" target="_blank" rel="noopener"><img src="assets/risc-v/cache-fsm.png" alt="Hand-drawn state diagram of the direct-mapped cache controller: reset into idle, lookup/tag comparison, then hit to respond, or miss to write back, then refill, then respond, then back to idle" loading="lazy"></a>
+          <figcaption class="media-caption">Direct-mapped cache FSM: idle, lookup/tag comparison, write back, refill, respond.</figcaption>
+        </figure>
+      </div>
+      <h3 class="media-subtitle" style="margin-top: 36px;">Design notes</h3>
+      <p>The cache design was worked out in a set of handwritten notes before any Verilog. The main points:</p>
+      <ul class="tl-desc-list" style="max-width: 760px;">
+        <li>Direct-mapped with 64 lines of 16 words: a 4-bit offset, a 6-bit index and a 20-bit tag. A two-way set-associative alternative (32 sets) was worked through for comparison, but direct-mapped needs no replacement policy and is smaller.</li>
+        <li>Write-back: a write only updates the cache, and memory is written when a dirty line is evicted. The dirty bit means the cache holds a more recent copy than main memory; a clean line can simply be discarded.</li>
+        <li>Cost of a miss: a refill is four memory transactions of four cycles each (16 cycles), and evicting a dirty line costs another 16, so a miss on a dirty line can take up to 32 cycles. The cycle-count benchmark compares this with <code>no_cache_mem</code>, an unrealistic memory that answers every load and store in one cycle.</li>
+        <li>The width mismatch: memory returns 128 bits (four words) at once, while each SRAM accepts one 32-bit word at a specific address. The first idea was to write the four words one at a time. The streamlined version gives each of the four SRAMs one word of the transaction and writes all four across sequential addresses.</li>
+        <li>The transaction counter resets whenever the FSM enters write back or refill, so both start from word 0 and never skip over part of the line.</li>
+        <li>On respond, a flag records whether the request came from a refill: if so, the line has to be re-checked and the now-correct word extracted; on a plain hit it responds directly.</li>
+      </ul>
+      <div class="media-grid" style="margin-top: 20px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(240px, 400px));">
+        <figure class="media-item">
+          <a href="assets/risc-v/cache-notes-refill.png" target="_blank" rel="noopener"><img src="assets/risc-v/cache-notes-refill.png" alt="Handwritten notes page on cache miss handling in the refill state: the four steps, the 64-byte line split across four SRAMs, and the issue of writing four words from one memory transaction into the data SRAMs" loading="lazy"></a>
+          <figcaption class="media-caption">Notes page: cache miss handling (refill state).</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/risc-v/cache-notes-blueprint.png" target="_blank" rel="noopener"><img src="assets/risc-v/cache-notes-blueprint.png" alt="Handwritten notes page titled Mapping Out Blueprint of Cache: the FSM states, the five SRAMs instantiated, and the CPU response data section" loading="lazy"></a>
+          <figcaption class="media-caption">Notes page: blueprint of the cache module.</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 20px;"><a href="assets/risc-v/cache-diagram-notes.pdf" target="_blank" rel="noopener" class="toolkit-link">Open the full cache notes (PDF, 16 pages) →</a></p>
     </div>
   </section>
 
@@ -187,13 +237,38 @@
     </div>
   </section>
 
+  <section class="case-section" id="outcome">
+    <div class="wrap">
+      <div class="section-label">// Outcome</div>
+      <h2 class="h2-tight">The core worked; the cache didn't get there</h2>
+      <p>The processor core was implemented and tested. The cache was the problem: a lot of debugging went into it, and it never reached full integration or optimization.</p>
+      <h3 class="media-subtitle">Where the cache got stuck</h3>
+      <p>The symptom was an infinite loop in the REFILL state, so no cache request ever completed. Waveform analysis and print statements traced it to two things. First, <code>cpu_req_ready</code> would glitch high during multi-cycle memory operations (found by running the provided <code>cachetest</code>), so the CPU issued more requests before the cache had finished the first, which corrupted the internal request registers and deadlocked the state machine.</p>
+      <p>Second, REFILL has to run four memory transactions of 128 bits each, and every transaction needs the same sequence: assert <code>mem_req_valid</code> and wait for <code>mem_req_ready</code>, wait for <code>mem_resp_valid</code>, then write four words into the SRAMs over four cycles. The sub-state logic that did this was wrong: it either skipped a wait or got stuck waiting on a signal that never arrived. The same sequencing problem showed up when evicting dirty lines. Nested state machines and register-based flags were both tried, and neither was resolved by the deadline.</p>
+      <h3 class="media-subtitle">Trade-offs</h3>
+      <ul class="tl-desc-list" style="max-width: 760px;">
+        <li>Direct-mapped, to keep area and access latency down, at the price of more conflict misses.</li>
+        <li>Write-back, to save memory bandwidth by writing only dirty lines on eviction, at the price of dirty-bit tracking and extra metadata SRAM. In hindsight, write-through would have been simpler to build and debug, and might have given a working cache within the timeline.</li>
+        <li>Four data SRAMs instead of one 512-bit-wide SRAM, balancing area against the sequential access needed during refills and writebacks.</li>
+        <li>Case-statement control instead of a ROM, which is easier to change but lengthens the critical path.</li>
+      </ul>
+      <h3 class="media-subtitle" style="margin-top: 32px;">With more time</h3>
+      <ul class="tl-desc-list" style="max-width: 760px;">
+        <li>Branch prediction, to cut the flush penalty.</li>
+        <li>Load-use hazard detection with selective stalling, for the cases forwarding doesn't cover (and stalling only on an adjacent store-then-load instead of on every store).</li>
+        <li>Critical-word-first refilling: fetch the requested word first and fill the rest of the line in the background, since refill latency was the biggest bottleneck.</li>
+        <li>Lower-power cells for the metadata SRAM.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="case-section" id="wrapup">
     <div class="wrap">
       <div class="section-label">// Wrap-up</div>
       <h2 class="h2-tight">What this proved out</h2>
       <p>The interesting engineering here isn't any one module in isolation — it's getting the pieces to agree with each other under timing pressure: a pipeline that forwards results before they're officially written back, a cache that has to stall the pipeline correctly while it's mid-refill, and an arbiter making sure two caches sharing one memory port never step on each other. Those are the same classes of problem that show up in real processor design, just at a scale a class project can actually finish.</p>
-      <p>The cache FSM itself was a lesson in restraint: the first instinct is to handle every case explicitly, but for a project with a hard deadline, a simple state machine that correctly covers idle / compare-tag / refill / write-back / respond beat a more "complete" design that risked not working at all — faster prototyping came from keeping the cache simple, not from making it clever.</p>
-      <p class="note">No synthesis report, timing closure numbers, or place-and-route screenshots survived from this project — the write-up and animated diagrams above are reconstructed directly from the RTL source, not from a lab report, so they're scoped to what the code itself can support. The hand-drawn datapath sketch in the Pipeline section is the one piece of original design documentation that survived.</p>
+      <p>The cache FSM is where the project got hard. A write-back design that moves each line as four sequential 128-bit transactions means the handshakes with memory, and the <code>cpu_req_ready</code> signal that gates the CPU, have to be sequenced exactly right, and that is what stopped the cache from working. The lesson was less about caches than about FSM design, handshake protocols and signal scheduling in sequential logic, and about picking the simpler option when a deadline is real.</p>
+      <p class="note">No synthesis report, timing closure numbers, or place-and-route screenshots survived from this project. This write-up combines the RTL source, the project report, and my own datapath and cache diagrams and notes; the animated diagrams are built from the RTL.</p>
     </div>
   </section>
 

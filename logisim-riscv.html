@@ -28,7 +28,10 @@
     <a href="index.html" class="logo">EJ<span>.logisim</span></a>
     <div class="navlinks">
       <a href="#overview">Overview</a>
+      <a href="#circuit">The Circuit</a>
       <a href="#alu">ALU Design</a>
+      <a href="#blocks">Datapath Blocks</a>
+      <a href="#control">Control Logic</a>
       <a href="#wrapup">Wrap-up</a>
     </div>
   </nav>
@@ -59,12 +62,98 @@
     </div>
   </section>
 
+  <section class="case-section" id="circuit">
+    <div class="wrap">
+      <div class="section-label">// The circuit</div>
+      <h2 class="h2-tight">The top-level 2-stage CPU</h2>
+      <p>This is the whole processor on one canvas. Along the top sit the instruction memory, the data memory, and a row of test outputs (<code>ra</code>, <code>sp</code>, <code>t0</code>–<code>t2</code>, <code>s0</code>, <code>s1</code>, <code>a0</code>) for watching registers while a program runs. Below that, the sub-circuits are wired together: the program counter with its pipeline register, the instruction breakdown with its own pipeline register, the register file, ALU, branch comparator, immediate generator, partial load/store units, and the control logic.</p>
+      <p>The two stages are separated by those pipeline registers: one holds the program counter and one holds the fetched instruction. A mux in front of the instruction register can swap in the constant <code>0x00000013</code> (a no-op <code>addi x0, x0, 0</code>) when <code>PCSel</code> is asserted, which is how a taken branch or jump gets a bubble instead of executing the wrong-path instruction.</p>
+      <div class="media-grid" style="grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/cpu-top.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/cpu-top.png" alt="Logisim top-level schematic of the 2-stage RISC-V CPU, with IMEM, DMEM and test outputs along the top, and the PC, instruction pipeline register, register file, ALU, branch comp, imm gen, partial load/store and control logic blocks below" loading="lazy"></a>
+          <figcaption class="media-caption">The full top-level circuit. Click for full size.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section class="case-section" id="alu">
     <div class="wrap">
       <div class="section-label">// ALU design</div>
       <h2 class="h2-tight">From a 12-instruction mux to a 32-bit, 13-instruction ALU</h2>
       <p>The ALU itself was designed around a multiplexer selecting between 12 sub-instructions — the real design work here wasn't the arithmetic logic so much as learning how to assign each RISC-V instruction to the right select value so the mux actually routes to the correct operation for each opcode. That mapping is easy to get subtly wrong and still have it "mostly work" until the wrong instruction hits it.</p>
       <p>The design was then extended to 13 sub-instructions across a full 32-bit width, widening the ALU from an initial proof-of-concept scale to something that could actually operate on real RISC-V word-sized values.</p>
+      <p>In the finished circuit the 13 operations are <code>add</code>, <code>sll</code>, <code>slt</code>, <code>xor</code>, <code>srl</code>, <code>or</code>, <code>and</code>, <code>mul</code>, <code>mulh</code>, <code>mulhu</code>, <code>sub</code>, <code>sra</code>, and a <code>bsel</code> pass-through of the B input. The numbers in the labels (<code>add0</code>, <code>sll1</code>, … <code>bsel15</code>) are the mux select values.</p>
+      <div class="media-grid" style="grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/alu.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/alu.png" alt="Logisim ALU sub-circuit: thirteen operation sub-circuits (add, sll, slt, xor, srl, or, and, mul, mulh, mulhu, sub, sra, bsel) feeding one multiplexer selected by ALUSel" loading="lazy"></a>
+          <figcaption class="media-caption">Each operation gets its own small sub-circuit; a single mux selected by <code>ALUSel</code> picks the result. Click for full size.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="blocks">
+    <div class="wrap">
+      <div class="section-label">// Datapath blocks</div>
+      <h2 class="h2-tight">The blocks around the ALU</h2>
+      <p>Each of these is its own sub-circuit in Logisim, built and checked on its own before being dropped into the top level.</p>
+
+      <h3 class="media-subtitle">Register file</h3>
+      <p>32 registers (<code>x0</code>–<code>x31</code>), each a 32-bit register with its own write-enable. Two big multiplexers pick <code>ReadData1</code> and <code>ReadData2</code> from <code>ReadIndex1</code> and <code>ReadIndex2</code>, and a demultiplexer turns <code>WriteIndex</code> and <code>RegWEn</code> into the 32 individual write-enable lines. <code>x0</code> is tied to a constant zero.</p>
+      <div class="media-grid" style="grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/regfile.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/regfile.png" alt="Logisim register file: two 32-way read multiplexers, a write-enable demultiplexer, and 31 registers each with a write-enable line, plus debug outputs for ra, sp, t0 to t2, s0, s1 and a0" loading="lazy"></a>
+          <figcaption class="media-caption">Register file: read muxes, write-enable demux, and the registers themselves. Click for full size.</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="media-subtitle">Immediate generator and branch comparator</h3>
+      <p>The immediate generator slices and sign-extends the instruction bits differently for each format — I, S, B, U and J — and a mux driven by <code>ImmSel</code> picks the right one. The branch comparator runs a signed and an unsigned comparison side by side and uses <code>BrUn</code> to choose which result becomes <code>BrEq</code> and <code>BrLt</code>.</p>
+      <div class="media-grid">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/imm-gen.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/imm-gen.png" alt="Logisim immediate generator: five bit-slicing paths for I, S, B, U and J immediates feeding a multiplexer selected by ImmSel" loading="lazy"></a>
+          <figcaption class="media-caption">Immediate generator: one path per instruction format, selected by <code>ImmSel</code>. Click for full size.</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/branch-comp.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/branch-comp.png" alt="Logisim branch comparator: a signed and an unsigned comparator feeding a multiplexer selected by BrUn that outputs BrEq and BrLt" loading="lazy"></a>
+          <figcaption class="media-caption">Branch comparator: signed and unsigned compare, selected by <code>BrUn</code>. Click for full size.</figcaption>
+        </figure>
+      </div>
+
+      <h3 class="media-subtitle">Partial load and partial store</h3>
+      <p>Memory is word-based, so byte and halfword accesses need extra logic. The load unit looks at <code>funct3</code> and the bottom two address bits to pick the right byte or halfword out of the word read from memory and sign-extends it. The store unit does the reverse: it shifts the byte, halfword or word into position in <code>DataToMem</code> and builds the 4-bit <code>MemWriteMask</code> so only the intended bytes get written.</p>
+      <div class="media-grid">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/partial-load.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/partial-load.png" alt="Logisim partial load unit: funct3 demultiplexer, sign-extension paths for lb, lh and lw at each byte offset, and multiplexers that select the value sent to DataToReg" loading="lazy"></a>
+          <figcaption class="media-caption">Partial load (<code>lb</code>, <code>lh</code>, <code>lw</code>): extract, sign-extend, then select by <code>funct3</code>. Click for full size.</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/partial-store.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/partial-store.png" alt="Logisim partial store unit: funct3 demultiplexer, byte and halfword positioning for sb, sh and sw, and a MemWriteMask output" loading="lazy"></a>
+          <figcaption class="media-caption">Partial store (<code>sb</code>, <code>sh</code>, <code>sw</code>): position the data and generate <code>MemWriteMask</code>. Click for full size.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="control">
+    <div class="wrap">
+      <div class="section-label">// Control logic</div>
+      <h2 class="h2-tight">Decoding instructions into control signals</h2>
+      <p>The control unit takes the instruction (plus <code>BrEq</code> and <code>BrLt</code> from the comparator) and produces <code>PCSel</code>, <code>RegWEn</code>, <code>ImmSel</code>, <code>BrUn</code>, <code>ASel</code>, <code>BSel</code>, <code>ALUSel</code>, <code>MemWEn</code> and <code>WBSel</code>. It starts by pulling out the opcode, <code>funct3</code> and <code>funct7</code>, then builds a one-hot <code>is_&lt;instruction&gt;</code> signal for every supported instruction using comparators and AND gates: opcode type first, then <code>funct3</code>, then <code>funct7</code> where one exists.</p>
+      <p>Those <code>is_*</code> signals feed a priority encoder whose output addresses a 64 × 16 ROM; the ROM's output bits are the control signals. <code>PCSel</code> is the one signal handled with combinational logic instead, because it depends on the branch result: a branch instruction contributes only when its condition (<code>BrEq</code> / <code>BrLt</code>) holds, and <code>jal</code> and <code>jalr</code> always do.</p>
+      <div class="media-grid" style="grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/control-logic-1.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/control-logic-1.png" alt="Logisim control logic, part 1: opcode, funct3 and funct7 extraction, opcode-type decoders, I-type and R-type instruction decoders, the ROM of control signals, and the priority encoder that feeds it" loading="lazy"></a>
+          <figcaption class="media-caption">Control logic, part 1: field extraction, I-type and R-type decoding, and the ROM. Click for full size.</figcaption>
+        </figure>
+      </div>
+      <div class="media-grid" style="grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/logisim-riscv/control-logic-2.png" target="_blank" rel="noopener"><img src="assets/logisim-riscv/control-logic-2.png" alt="Logisim control logic, part 2: B-type, I-star, S-type, J, jalr and U-type instruction decoders, and the combinational PCSel logic using BrEq and BrLt" loading="lazy"></a>
+          <figcaption class="media-caption">Control logic, part 2: the remaining instruction types and the branch-aware <code>PCSel</code> logic. Click for full size.</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -73,7 +162,7 @@
       <div class="section-label">// Wrap-up</div>
       <h2 class="h2-tight">What this proved out</h2>
       <p>This project is smaller in scope than the Verilog build it led into, and that's the point — it's where the pipelining and instruction-decoding concepts got worked out visually, at a pace where every signal is actually traceable by eye, before committing to the same ideas in HDL for a design that actually needed to synthesize.</p>
-      <p class="note">No screenshots or the original Logisim circuit file survived from this one — this write-up is built from EJ's own description of the design decisions, not from the circuit file itself.</p>
+      <p class="note">The screenshots above are the circuit as it was built in Logisim; the captions and descriptions are written from what those screenshots show, plus EJ's own account of the design decisions.</p>
     </div>
   </section>
 

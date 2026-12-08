@@ -29,7 +29,10 @@
     <div class="navlinks">
       <a href="#overview">Overview</a>
       <a href="#block-diagram">Block diagram</a>
-      <a href="#pcb">PCB Design</a>
+      <a href="#bom">BOM</a>
+      <a href="#pcb">Schematic &amp; PCB</a>
+      <a href="#built">Built board</a>
+      <a href="#outcome">Outcome</a>
       <a href="#wrapup">Wrap-up</a>
     </div>
   </nav>
@@ -56,7 +59,8 @@
     <div class="wrap">
       <div class="section-label">// Overview</div>
       <h2 class="h2-tight">An ESP32-driven take on a theremin</h2>
-      <p>A theremin is normally played without touching it — hand position relative to an antenna changes a signal, which changes the pitch. This build takes the same idea of touchless, continuous control and implements it around an ESP32, applying a voltage-step technique to generate the varying signal, with a bill of materials put together from scratch for the build.</p>
+      <p>A theremin is normally played without touching it — hand position relative to an antenna changes a signal, which changes the pitch. This build takes the same idea of touchless, continuous control: it has to generate a pitch from the proximity and orientation of nearby objects, such as the performer's hand.</p>
+      <p>Sensing and actuation come together in one loop: the board senses the hand and responds by triggering a sound. It runs on battery power, stepped to the voltages the circuit needs, and does its computing on an ESP32 microcontroller connected over a UART data bus and USB-C. The circuit design brings together Darlington switches, an LDO regulator, the antenna, the ESP32 and the UART data bus, with a bill of materials put together from scratch for the build.</p>
     </div>
   </section>
 
@@ -74,16 +78,157 @@
     </div>
   </section>
 
+  <section class="case-section" id="bom">
+    <div class="wrap">
+      <div class="section-label">// Parts</div>
+      <h2 class="h2-tight">The bill of materials</h2>
+      <p>Before any layout, the parts went into a BOM spreadsheet: one row per component, with the quantity for one board, manufacturer part number, Digi-Key part number, price per unit, purchase link, reference designator, description and datasheet link. This is the sheet for the theremin board — 11 line items.</p>
+      <p>Reading down it: two ICs (a dual CMOS op amp and a quad NAND gate with Schmitt-trigger inputs), a few small ceramic capacitors (100 pF, 1000 pF and 4.7 µF), surface-mount resistors including six at 10 kΩ, two 10 kΩ linear panel-mount potentiometers, a 2-position header, and the Arduino Nano ESP32 (ESP32-S3) board at $21, by far the priciest line.</p>
+      <div class="media-grid" style="margin-top: 28px; grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/bom.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/bom.png" alt="Spreadsheet of the theremin board's bill of materials: 11 rows listing quantity, manufacturer part number, Digi-Key part number, price per unit, purchase URL, description and datasheet link, including an MCP602T op amp, a CD4093BE NAND gate, capacitors, resistors, potentiometers, a header and an Arduino Nano ESP32" loading="lazy"></a>
+          <figcaption class="media-caption">The BOM for one board, as a screenshot of the spreadsheet. The pink columns on the right (multiple, total quantity, total price) are calculated by the sheet and read 0 here.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <section class="case-section" id="pcb">
     <div class="wrap">
       <div class="section-label">// PCB design</div>
       <h2 class="h2-tight">Schematic to board in KiCad</h2>
       <p>The circuit was captured as a schematic in KiCad first, then moved into KiCad's PCB editor to lay out the actual board — placing components, routing copper traces between them, and connecting the signal between layers with vias where a trace needed to cross from one side of the board to the other.</p>
+      <h3 class="media-subtitle">The schematic</h3>
+      <p>Four cropped views of the KiCad schematic. The first is the quad Darlington switches, the antenna and the passives around them: the antenna (AE1) with a 100 pF capacitor to ground, two of the four gates in the HEF4093B package (U2A and U2B), and the resistors, 100 pF capacitors and 10 kΩ potentiometer (RV1) wired around them, with PWR_FLAG markers on the power nets.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 680px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/schematic.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/schematic.png" alt="KiCad schematic excerpt: antenna AE1 with capacitor C1 to ground, resistors R1 and R2, potentiometer RV1, resistor R3, capacitor C2, and two HEF4093B gates U2A and U2B with PWR_FLAG markers" loading="lazy"></a>
+          <figcaption class="media-caption">Schematic: quad Darlington switches, antenna, and passives (partial view).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">The second is the op-amp stage: an AD8001AR (U1) with 10 kΩ resistors (R4, R5, R7, R8) around its inputs and feedback, its output running through a 6.8 kΩ resistor (R6) to a node with a capacitor (C4) and a trim resistor (R10) to ground, then through a 4.7 µF capacitor (C3) into a second AD8001AR (U3) powered from +5V and wired as a follower, next to a dual potentiometer (R11) tied between +5V and ground.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 940px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/schematic-opamps.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/schematic-opamps.png" alt="KiCad schematic excerpt: op amp U1 (AD8001AR) with resistors R4, R5, R7 and R8, resistor R6 into capacitor C4 and trim resistor R10 to ground, capacitor C3 into op amp U3 (AD8001AR), and dual potentiometer R11 between +5V and GND" loading="lazy"></a>
+          <figcaption class="media-caption">Schematic: op-amps and passives (partial view).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">The third is the microcontroller and its power: an ESP32-S2-SOLO-N4R2 module (U4) fed 3V3 from an NCP164CSN330T1G LDO regulator (U8), with 1 µF capacitors (C5, C6) on its input and output, a 100 kΩ resistor (R9) on the power-good pin, and a PWR_FLAG on the input net.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 780px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/schematic-esp32-ldo.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/schematic-esp32-ldo.png" alt="KiCad schematic excerpt: LDO regulator U8 (NCP164CSN330T1G) with 1 uF capacitors C5 and C6 and a 100k resistor R9, feeding the 3V3 pin of the ESP32-S2-SOLO-N4R2 module U4" loading="lazy"></a>
+          <figcaption class="media-caption">Schematic: ESP32 microcontroller and LDO regulator (partial view).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">The fourth is the USB-C port: a TYPE-C-31-M-12 connector (J2). In this view only the second data pair (DP2/DN2, pins B6 and B7) and ground (with the shield) are wired out; VBUS, CC1/CC2, SBU1/SBU2 and the unused DP1/DN1 pins carry no-connect flags.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 560px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/schematic-usbc.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/schematic-usbc.png" alt="KiCad schematic excerpt: USB-C connector J2 (TYPE-C-31-M-12) with DP2 and DN2 wired out, shield and GND tied to ground, and no-connect flags on VBUS, CC1, CC2, SBU1, SBU2, DP1 and DN1" loading="lazy"></a>
+          <figcaption class="media-caption">Schematic: USB-C port.</figcaption>
+        </figure>
+      </div>
+      <h3 class="media-subtitle" style="margin-top: 36px;">The routed board</h3>
+      <p style="margin-top: 20px;">The whole board, front layer: the ESP32-S2 module across the top, the USB-C connector on the right edge, the 14-pin HEF4093B and the potentiometer RV1 on the left, and the two AD8001AR op amps and their resistors toward the lower right, all inside a board outline with one corner cut at an angle.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 860px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-front.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-front.png" alt="KiCad PCB layout of the whole board, front layer: ESP32-S2 module at the top, USB-C connector at the right edge, HEF4093B and RV1 at left, AD8001AR op amps at lower right, with red copper and blue traces" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: front layer.</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">And the same board's back layer: mostly a solid blue copper fill, with only a couple of heavier traces running between the ESP32 module and the USB-C connector, and the through-hole pads showing through from the front.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 860px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-back.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-back.png" alt="KiCad PCB layout of the whole board, back layer: mostly solid blue copper fill with a few traces near the ESP32-S2 module and USB-C connector" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: back layer.</figcaption>
+        </figure>
+      </div>
       <div class="media-grid" style="margin-top: 28px;">
         <div class="media-item">
           <img src="assets/pcb-theremin/pcb-layout.png" alt="KiCad PCB editor view of the routed theremin board, showing copper traces and vias on one layer" loading="lazy">
           <div class="media-caption">The routed board in KiCad's PCB editor (theremin_v2) — one copper layer's traces and the vias that carry signal to the other side.</div>
         </div>
+      </div>
+      <p style="margin-top: 28px;">A closer look at one region of the board: the 14-pin package U2 down the middle, the potentiometer RV1 on the left, and the resistors and capacitors around them, with copper on both layers (red and blue) and plated through-hole pads where traces change sides.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 640px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-closeup.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-closeup.png" alt="Close-up of the KiCad PCB layout: 14-pin package U2 in the center, potentiometer RV1 at left, resistors R1 to R8 and capacitors C1 and C2 around it, with red and blue copper traces" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: passives, potentiometer, and Darlington switches (close-up).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">Another region, around the op amps: the two AD8001AR chips (U1 and U3) as surface-mount pads, the dual potentiometer R11, the 4.7 µF capacitor C3, and through-hole pads for R6 and the trim resistor R10, with the board's red and blue copper running between them.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 700px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-opamps.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-opamps.png" alt="Close-up of the KiCad PCB layout: op amps U1 and U3 (AD8001AR), potentiometer R11, capacitor C3, resistors R6 and R10, with red and blue copper traces" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: op-amp and passives (close-up).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">And the edge of the board with the microcontroller and power: the ESP32-S2-SOLO-N4R2 module (U4) with its pads, the small LDO regulator and its 1 µF capacitors at left, the 100 kΩ resistor R9, and the TYPE-C-31-M-12 USB-C connector along the right edge, joined by copper on both layers and a few vias.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 720px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-esp32-usbc.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-esp32-usbc.png" alt="Close-up of the KiCad PCB layout: ESP32-S2-SOLO-N4R2 module U4, LDO regulator with capacitors and R9 on the left, and the TYPE-C-31-M-12 USB-C connector on the right edge, with red and blue copper traces" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: LDO regulator, ESP32, and USB-C port (close-up).</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 28px;">Finally the antenna (AE1), laid out as its own footprint: two rows of ten through-hole pads inside a keep-out zone, marked on the board as "No metal, traces or any components on any PCB layer" so nothing else on the board sits under or around it.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(260px, 420px);">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/layout-antenna.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/layout-antenna.png" alt="KiCad layout of the antenna footprint AE1: two rows of ten through-hole pads inside a hatched keep-out zone labeled no metal, traces or components on any PCB layer" loading="lazy"></a>
+          <figcaption class="media-caption">Layout: antenna (rotated here so the text reads upright).</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="built">
+    <div class="wrap">
+      <div class="section-label">// Result</div>
+      <h2 class="h2-tight">The finished board</h2>
+      <p>Two photos of the assembled board: the ESP32 module, the 14-pin chip and the through-hole resistors soldered on, with a USB-C cable plugged in and a couple of jumper wires added.</p>
+      <div class="media-grid" style="margin-top: 24px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(240px, 420px));">
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/board-powered.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/board-powered.png" alt="The assembled theremin board with a USB-C cable plugged in and jumper wires attached, resting on a laptop" loading="lazy"></a>
+          <figcaption class="media-caption">The board with a USB-C cable connected and jumper wires attached.</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/pcb-theremin/board-top.png" target="_blank" rel="noopener"><img src="assets/pcb-theremin/board-top.png" alt="Top view of the assembled green theremin board: ESP32 module at the top right, a 14-pin chip at left, and through-hole resistors soldered around it" loading="lazy"></a>
+          <figcaption class="media-caption">The assembled board from above.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="outcome">
+    <div class="wrap">
+      <div class="section-label">// Outcome</div>
+      <h2 class="h2-tight">What worked, what didn't, and what I'd change</h2>
+      <div style="max-width: 760px;">
+        <h3 class="media-subtitle">Ideal functioning</h3>
+        <ul class="tl-desc-list">
+          <li>Runs the serial output wave function.</li>
+          <li>Outputs a .wav file.</li>
+          <li>For the most part, no need for outside libraries.</li>
+        </ul>
+
+        <h3 class="media-subtitle" style="margin-top: 32px;">Problems</h3>
+        <ul class="tl-desc-list">
+          <li>Wrong footprints for the passives.</li>
+          <li>Wrong parts: SMD instead of through-hole (THT) resistors, and a missing NAND gate.
+            <ul class="tl-desc-list">
+              <li>Worked around the potentiometer and antenna screw issues.</li>
+            </ul>
+          </li>
+          <li>Fried the NAND gate.</li>
+          <li>Unable to debug the input signal in time.</li>
+          <li>Board not recognized by the computer (a D+/D&minus; or 5V error).</li>
+        </ul>
+
+        <h3 class="media-subtitle" style="margin-top: 32px;">Back to the drawing board, I would</h3>
+        <ul class="tl-desc-list">
+          <li>Double-check footprints and the parts bought.</li>
+          <li>Include more debugging tools, like an LED.</li>
+          <li>Add a speaker board to output the audio directly.</li>
+          <li>Amplify the signal and add fine adjustment for the antenna.</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -93,7 +238,7 @@
       <div class="section-label">// Wrap-up</div>
       <h2 class="h2-tight">What this proved out</h2>
       <p>A small, self-contained project end to end — bill of materials, schematic, and PCB layout — rather than a subsystem built as part of a bigger team project. It's the kind of build that stays useful as a sandbox for board-design practice regardless of what gets built on it next.</p>
-      <p class="note">Only a block diagram and a screenshot of the PCB layout survived from this one — no schematic/Gerber files or photos of the finished board — so the write-up is built from EJ's own description of the build plus those two views.</p>
+      <p class="note">Only a block diagram, a screenshot of the BOM, partial views of the schematic, screenshots of the PCB layout and two photos of the finished board survived from this one — no full schematic or Gerber files — so the write-up is built from EJ's own description of the build plus those views.</p>
     </div>
   </section>
 

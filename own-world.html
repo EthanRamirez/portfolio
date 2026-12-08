@@ -28,10 +28,10 @@
     <a href="index.html" class="logo">EJ<span>.world</span></a>
     <div class="navlinks">
       <a href="#overview">Overview</a>
+      <a href="#screens">In the Game</a>
       <a href="#generation">World Gen</a>
       <a href="#avatar">Avatar</a>
       <a href="#saveload">Save/Load</a>
-      <a href="#testing">Testing</a>
       <a href="#wrapup">Wrap-up</a>
     </div>
   </nav>
@@ -58,8 +58,36 @@
     <div class="wrap">
       <div class="section-label">// Overview</div>
       <h2 class="h2-tight">A world that's different every time, and the same every time</h2>
-      <p>This is CS61B's "Build a World" final project: a 2D tile-based explorer where the entire map — rooms, hallways, walls, and a coin to find — is generated from a single <code>long</code> seed. Feed it the same seed twice and you get the identical world back, down to the tile; feed it a new one and the layout, room count, and hallway routing are all different. That determinism isn't just a neat property — it's what makes the whole thing gradeable: the course's autograder can regenerate and inspect a world without ever opening a window (see <a href="#testing">Testing</a>).</p>
+      <p>This is CS61B's "Build a World" final project: a 2D tile-based explorer where the entire map — rooms, hallways, walls, and a coin to find — is generated from a single <code>long</code> seed. Feed it the same seed twice and you get the identical world back, down to the tile; feed it a new one and the layout, room count, and hallway routing are all different. That determinism isn't just a neat property — it's what makes the whole thing gradeable: the course's autograder can regenerate and inspect a world without ever opening a window.</p>
       <p>The game itself is small on purpose: move with <code>WASD</code>, collect the one coin on the map to win, save and quit mid-run with <code>:Q</code> and pick up exactly where you left off later. The real engineering is underneath — the generator that turns a seed into a coherent, fully-connected floor plan every time, with no human layout involved.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="screens">
+    <div class="wrap">
+      <div class="section-label">// In the game</div>
+      <h2 class="h2-tight">What it looks like running</h2>
+      <p>Screenshots from the actual game, drawn in a Java StdDraw window. It opens on a title menu, takes a seed, then drops you into the generated world. Click any screenshot to open it full size.</p>
+      <div class="media-grid" style="margin-top: 24px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+        <figure class="media-item">
+          <a href="assets/own-world/title-page.png" target="_blank" rel="noopener"><img src="assets/own-world/title-page.png" alt="The game title screen reading CS61B: The Game, with menu options New Game (N), Load Game (L) and Quit (Q), and an Enter your seed field" loading="lazy"></a>
+          <figcaption class="media-caption">Title screen: New Game, Load Game, or Quit, with a field to enter a seed. (The in-game title still reads &ldquo;CS61B: The Game.&rdquo;)</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/own-world/seed-page.png" target="_blank" rel="noopener"><img src="assets/own-world/seed-page.png" alt="Black screen reading Enter seed and press S, with the seed 214324533234 typed below it" loading="lazy"></a>
+          <figcaption class="media-caption">Seed entry: type a number, press <code>S</code>, and that seed generates the world.</figcaption>
+        </figure>
+      </div>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(280px, 1100px);">
+        <figure class="media-item">
+          <a href="assets/own-world/avatar-in-map.png" target="_blank" rel="noopener"><img src="assets/own-world/avatar-in-map.png" alt="The generated 80 by 40 world: gray-and-pink walls and green-dotted floor in a black window, with the white avatar tile in a long corridor near the top and a Tile: floor readout at the top left" loading="lazy"></a>
+          <figcaption class="media-caption">The avatar in a generated world. The <code>Tile: floor</code> readout at the top left shows the type of the tile under the mouse (see the recording in the wrap-up).</figcaption>
+        </figure>
+        <figure class="media-item">
+          <a href="assets/own-world/dead-end-map.png" target="_blank" rel="noopener"><img src="assets/own-world/dead-end-map.png" alt="A second fully generated world seen without the avatar: many rooms of different sizes joined by long hallways" loading="lazy"></a>
+          <figcaption class="media-caption">Another generated world from a different seed: a different mix of rooms and connecting hallways.</figcaption>
+        </figure>
+      </div>
     </div>
   </section>
 
@@ -105,20 +133,23 @@
     </div>
   </section>
 
-  <section class="case-section" id="testing">
-    <div class="wrap">
-      <div class="section-label">// Testing</div>
-      <h2 class="h2-tight">Headless, via the course's autograder hook</h2>
-      <p><code>AutograderBuddy.getWorldFromInput</code> is the hook the course's autograder calls directly: it takes a command string like a seed plus a sequence of keystrokes (<code>N123SwwddsSaa:Q</code>-style), replays those moves against the generated world with no rendering at all, and returns the resulting tile grid for the grader to inspect. That's only possible because generation and movement are both deterministic — same seed, same moves in, same board out, every time — which is exactly the property the whole generation pipeline above was built to guarantee.</p>
-    </div>
-  </section>
-
   <section class="case-section" id="wrapup">
     <div class="wrap">
       <div class="section-label">// Wrap-up</div>
       <h2 class="h2-tight">What this proved out</h2>
       <p>The hard part of a procedural generator like this isn't placing rooms — it's guaranteeing every room ends up reachable from every other one, using nothing but local tile-neighbor checks and a seeded random stream, and having it hold up under an autograder that will throw seeds at it that were never eyeballed by a human. That's a different kind of correctness problem than most class assignments, closer to "does this always produce a valid world" than "does this pass these five test cases."</p>
-      <p class="note">This page was written directly from the project's Java source — there's no README, design doc, or gameplay screenshot to pull from yet. If a recording or screenshots of it actually running turn up, they'd be a solid addition here.</p>
+      <h3 class="media-subtitle">The tile readout follows the mouse</h3>
+      <p>A short screen recording of the game, filmed off a laptop screen: as the mouse moves across the map, the label in the top-left corner changes between <code>wall</code>, <code>floor</code> and <code>nothing</code> to match whatever tile is under the cursor.</p>
+      <div class="media-grid" style="margin-top: 20px; grid-template-columns: minmax(260px, 520px);">
+        <figure class="media-item">
+          <video controls muted loop playsinline preload="metadata" aria-label="Screen recording of the game: the Tile label at the top left changes between wall, floor and nothing as the mouse moves over the map">
+            <source src="assets/own-world/tile-hover.mp4" type="video/mp4">
+            <source src="assets/own-world/tile-hover.webm" type="video/webm">
+          </video>
+          <figcaption class="media-caption">Mouse over the map, tile type in the corner. The two match.</figcaption>
+        </figure>
+      </div>
+      <p class="note">The descriptions on this page come from the project's Java source and the in-game screenshots above — there's no README or design doc to pull from yet.</p>
     </div>
   </section>
 

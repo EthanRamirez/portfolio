@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EJ — Lab Automation Workcell</title>
 <link rel="stylesheet" href="css/style.css">
+<style>
+.slide-viewer{ max-width: 900px; margin-top: 24px; background: var(--bg-panel, #161b29); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.slide-viewer img{ display: block; width: 100%; height: auto; background: #fff; }
+.slide-viewer-bar{ display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.slide-viewer-bar button{ font-family: var(--font-mono); font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+.slide-viewer-bar button:hover:not(:disabled){ border-color: var(--cyan); color: var(--cyan); }
+.slide-viewer-bar button:disabled{ opacity: .35; cursor: default; }
+.zoom-overlay{ position: fixed; inset: 0; z-index: 200; background: rgba(8,10,16,.92); display: none; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; overflow: auto; }
+.zoom-overlay.is-open{ display: flex; }
+.zoom-overlay img{ max-width: 100%; max-height: 100%; width: auto; height: auto; background: #fff; border-radius: 6px; }
+</style>
 </head>
 <body>
 
@@ -29,8 +40,11 @@
     <div class="navlinks">
       <a href="#overview">Overview</a>
       <a href="#protocol">Protocol</a>
+      <a href="#method">Harness</a>
+      <a href="#results">Results</a>
       <a href="#connectivity">Connectivity</a>
       <a href="#simulation">Simulation</a>
+      <a href="#poster">Poster &amp; Talk</a>
       <a href="#wrapup">Wrap-up</a>
     </div>
   </nav>
@@ -45,6 +59,8 @@
         <span class="tag">Python</span>
         <span class="tag">Opentrons OT-2</span>
         <span class="tag">Lab Automation</span>
+        <span class="tag">HTTP API</span>
+        <span class="tag">Data Analysis</span>
       </div>
       <div class="case-meta">
         <span>Context — Lawrence Livermore National Laboratory, Modular Autonomous Research System (MARS) team</span>
@@ -57,15 +73,78 @@
     <div class="wrap">
       <div class="section-label">// Overview</div>
       <h2 class="h2-tight">Automating a liquid-handling robot for an autonomous research system</h2>
-      <p>MARS — the Modular Autonomous Research System — is an LLNL research effort toward a lab that can run its own chemistry experiments with less direct human handling at the bench. My piece of it was the Opentrons OT-2, a liquid-dispensing robot used for serial dilution: a common lab step where a solution is diluted by a fixed ratio across a series of wells, over and over, as the setup step for a lot of other experiments. The goal was making that step faster and more reliable to run unattended, and making the OT-2 reachable without someone standing at the machine.</p>
+      <p>MARS — the Modular Autonomous Research System — is an LLNL research effort toward a lab that can run its own experiments with less direct human handling at the bench. It pairs automated experimentation with active learning (Bayesian optimization picks the next experiment) so the loop of choose, run, measure can repeat without a person in it, across instruments like a UV-Vis spectrophotometer, a UR5 arm, a microplate reader and the Opentrons OT-2.</p>
+      <p>My piece was the OT-2, a liquid-dispensing robot that replaces manual pipetting. It's used here for serial dilution: a solution is diluted by a fixed ratio across a series of wells, over and over, as the setup step for a lot of other experiments. Done by hand it invites human error; on the OT-2 it can run with higher throughput and precision, for as many cycles as a machine-learning loop wants. To make the most of a system like MARS, the instruments need automated control <em>and</em> monitoring, so I treated the OT-2 as a test subject: reach it over HTTP, run protocols on it unattended, and measure how fast and how repeatable they actually are.</p>
     </div>
   </section>
 
   <section class="case-section" id="protocol">
     <div class="wrap">
       <div class="section-label">// Protocol design</div>
-      <h2 class="h2-tight">An 11% faster serial dilution protocol</h2>
-      <p>The OT-2 runs protocols written in Python against Opentrons' own API — which wells to draw from, how much to move, where it goes next. I designed and finalized a serial dilution protocol that ran 11% faster than the one the team had been using, and backed the comparison up with data visualizations rather than just reporting a single number, so the improvement held up against the previous protocol's own run-to-run variation, not just one lucky run.</p>
+      <h2 class="h2-tight">Serial dilution as a Python protocol</h2>
+      <p>The OT-2 runs protocols written in Python against Opentrons' own API. My notes on it, built up while learning the API, break a serial dilution into three phases: load the labware and pipette (a tip rack, a 12-well reservoir, a 96-well plate, and a single-channel p300 pipette), put an equal amount of diluent in every well, then put solution in the first column and walk it down the row — move a portion of the mixed liquid from column 1 to 2, 2 to 3, and so on to column 12, mixing after each transfer.</p>
+      <p>The step that does the walking is a single call with <em>lists</em> as source and destination. The source is the row up to its 11th well and the destination is the same row shifted by one, so the pipette pairs them off in parallel and each well hands its liquid to the next:</p>
+      <pre class="code-block"><code><span class="c"># for each of the plate's 8 rows</span>
+for i in range(8):
+    row = plate.rows()[i]
+    left_pipette.transfer(100, reservoir['A2'], row[0], mix_after=(3, 50))
+    left_pipette.transfer(100, row[:11], row[1:], mix_after=(3, 50))</code></pre>
+      <p class="note">Excerpt shown to illustrate the pattern; the volumes are the ones from the Opentrons tutorial protocol I learned on, not necessarily the ones used in the timing runs below.</p>
+      <div class="media-grid" style="margin-top: 24px; grid-template-columns: minmax(280px, 900px);">
+        <figure class="media-item">
+          <video controls muted loop playsinline preload="metadata" aria-label="Animation of a 96-well plate: highlighted code line transfer(100, row[:11], row[1:]) while the dilution steps from each well to the next across the top row">
+            <source src="assets/lab-automation/stepwise-transfer.mp4" type="video/mp4">
+            <source src="assets/lab-automation/stepwise-transfer.webm" type="video/webm">
+          </video>
+          <figcaption class="media-caption">The same transfer call, one well at a time: each pair (row[0]→row[1], row[1]→row[2], …) is one step across the top row of the plate, shading from dark (concentrated) to pale (dilute). Animation made for my closing presentation.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section" id="method">
+    <div class="wrap">
+      <div class="section-label">// Test harness</div>
+      <h2 class="h2-tight">A pipeline to run a protocol, over and over, and time it</h2>
+      <p>The question I put to the robot was simple: how long does one serial-dilution cycle take, and how much does that move from run to run? Answering it by hand with a stopwatch wouldn't scale, so the automation does it:</p>
+      <div class="pipeline-steps">
+        <div class="pipeline-step"><div class="pipeline-step-num">STEP 1</div><h3>Upload over HTTP</h3><p>The protocol is sent to the OT-2 through its HTTP interface instead of being loaded by someone at the machine.</p></div>
+        <div class="pipeline-step"><div class="pipeline-step-num">STEP 2</div><h3>Run it N times</h3><p>Automation code executes the protocol repeatedly, back to back.</p></div>
+        <div class="pipeline-step"><div class="pipeline-step-num">STEP 3</div><h3>Time each run</h3><p>The cycle time of every run is recorded.</p></div>
+        <div class="pipeline-step"><div class="pipeline-step-num">STEP 4</div><h3>Quantify</h3><p>Mean cycle time says how efficient a protocol is; the spread across runs says how repeatable it is.</p></div>
+      </div>
+      <p style="margin-top: 24px;">I used it to compare two versions of the serial-dilution protocol that differ in a homing step — one skips it, one includes it — with 10 independent runs of each. Around the harness sat small Python helpers: scripts that rewrote parameter values (like diluent and solution volumes) in a protocol file between runs, and matplotlib/seaborn scripts that turned raw run times into bar, histogram and violin plots.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="results">
+    <div class="wrap">
+      <div class="section-label">// Results</div>
+      <h2 class="h2-tight">11% faster, and both repeatable to well under 1%</h2>
+      <div class="diff-grid" style="margin-top: 8px;">
+        <div class="diff-card">
+          <div class="diff-icon">// PROTOCOL 1 · NO HOMING STEP</div>
+          <h3>5.26 min</h3>
+          <p>Mean cycle time over 10 runs · coefficient of variation 0.41%</p>
+        </div>
+        <div class="diff-card">
+          <div class="diff-icon">// PROTOCOL 2 · WITH HOMING STEP</div>
+          <h3>5.93 min</h3>
+          <p>Mean cycle time over 10 runs · coefficient of variation 0.20%</p>
+        </div>
+        <div class="diff-card">
+          <div class="diff-icon">// DIFFERENCE</div>
+          <h3>11% faster</h3>
+          <p>Protocol 1 finished about 40 seconds sooner per cycle than Protocol 2.</p>
+        </div>
+      </div>
+      <div class="media-grid" style="margin-top: 28px; grid-template-columns: minmax(280px, 900px);">
+        <figure class="media-item">
+          <a href="assets/lab-automation/cycle-time-violin.png" target="_blank" rel="noopener"><img src="assets/lab-automation/cycle-time-violin.png" alt="Violin plots of cycle time per run for two protocols: Protocol 1 around 5.26 minutes, Protocol 2 around 5.93 minutes, each tightly clustered" loading="lazy"></a>
+          <figcaption class="media-caption">Cycle time for all 10 runs of each protocol (dots), with the mean as the white bar. The two clusters don't come close to overlapping, and each is tight. Re-plotted from my raw run times.</figcaption>
+        </figure>
+      </div>
+      <p style="margin-top: 24px;">Two things come out of that plot. The gap between the protocols is far bigger than the run-to-run scatter inside either one, so the 11% is a real difference, not noise. And the OT-2's cycle times under automated control are highly repeatable — a coefficient of variation under 1% for both. That matters for a self-driving lab, where an experiment loop only works if each instrument takes about as long as you expect every time.</p>
     </div>
   </section>
 
@@ -74,6 +153,7 @@
       <div class="section-label">// Remote connectivity</div>
       <h2 class="h2-tight">SSH didn't work, so the robot got an HTTP front door instead</h2>
       <p>The first approach to running the OT-2 remotely was a direct SSH connection — simple, if it worked, but it ran straight into the platform's own backend security restrictions, which don't expect (or allow) that kind of direct access. Rather than fight the restriction, I established remote connectivity a different way: converting Opentron's own command format from its sCurl-based form into HTTP-based Python requests, so a protocol could be triggered and monitored remotely over a transport the platform was actually built to support.</p>
+      <p>That HTTP link is the backbone of the test harness above — it's how protocols get uploaded and started without anyone at the robot, which is what makes dozens of timed runs practical.</p>
       <p class="note">This is the same shape of problem that shows up a lot in automating someone else's hardware/API: the "obvious" access path (direct SSH here) isn't always the one the platform's own security model allows, and going around it cleanly (through the vendor's supported HTTP interface, here) beats trying to force the blocked path open.</p>
     </div>
   </section>
@@ -82,7 +162,36 @@
     <div class="wrap">
       <div class="section-label">// Simulation research</div>
       <h2 class="h2-tight">Evaluating DRAKE for robotic simulation</h2>
-      <p>Alongside the OT-2 work, I reviewed MIT's DRAKE toolkit as a candidate for simulating robotic systems within MARS — part of scoping whether a simulation layer could sit in front of the real hardware for faster iteration and safer testing before anything runs on the physical robot.</p>
+      <p>Alongside the OT-2 work, I reviewed MIT's DRAKE toolkit as a candidate for simulating robotic systems within MARS — part of scoping whether a simulation layer could sit in front of the real hardware for faster iteration and safer testing before anything runs on the physical robot. Part of that review was working through Drake's forward-kinematics material for pick and place: how the toolkit composes transforms up the kinematic tree to get the gripper's pose in the world frame.</p>
+    </div>
+  </section>
+
+  <section class="case-section" id="poster">
+    <div class="wrap">
+      <div class="section-label">// Poster &amp; talk</div>
+      <h2 class="h2-tight">The poster, and the technical talk behind it</h2>
+      <p>I presented this work twice. The first was the Livermore Lab Foundation Symposium presentation, a poster titled "Enabling Self-driving Laboratories: Automating Liquid Dispensing Robots for a Modular Autonomous Research System (MARS)." It covers the project at a high level alongside the fellowship itself: what a self-driving lab is, where the OT-2 fits in MARS, and how the LLF-SIAM award supported the summer.</p>
+      <h3 class="media-subtitle" style="margin-top: 28px;">Livermore Lab Foundation Symposium presentation</h3>
+      <div class="media-grid" style="margin-top: 16px; grid-template-columns: minmax(280px, 900px);">
+        <figure class="media-item">
+          <a href="assets/lab-automation/llf-poster.jpg" id="poster-zoom" aria-label="Enlarge the poster"><img src="assets/lab-automation/llf-poster.jpg" alt="Poster titled Enabling Self-driving Laboratories: Automating Liquid Dispensing Robots for a Modular Autonomous Research System (MARS), by Ethan J. Ramirez, with About Me, Summer Research and LLF Award panels" loading="lazy"></a>
+          <figcaption class="media-caption">Livermore Lab Foundation Symposium presentation, summer 2024. Click to enlarge.</figcaption>
+        </figure>
+      </div>
+      <h3 class="media-subtitle" style="margin-top: 36px;">LLNL Research Talk</h3>
+      <p style="margin-top: 16px;">The second was the LLNL Research Talk on August 6, 2024, "Self-Driving Laboratories: Automating Liquid Dispensing Robots — MARS for Accelerated Discovery." It is the more technical version of the poster: the autonomous-experimentation loop, why the OT-2, the HTTP-based test pipeline, the two-protocol comparison with its cycle-time results, and the conclusions and future work. The numbers above come straight from it. Flip through the slides below.</p>
+      <div class="slide-viewer" id="slide-viewer" tabindex="0" aria-label="LLNL Research Talk slides">
+        <img id="slide-img" src="assets/lab-automation/slides/slide-01.jpg" alt="LLNL Research Talk, slide 1 of 12">
+        <div class="slide-viewer-bar">
+          <button type="button" id="slide-prev" aria-label="Previous slide">← Prev</button>
+          <span id="slide-count">Slide 1 / 12</span>
+          <button type="button" id="slide-next" aria-label="Next slide">Next →</button>
+        </div>
+      </div>
+      <div class="hero-cta" style="margin-top: 22px;">
+        <a href="assets/lab-automation/llnl-talk-slides.pdf" class="btn btn-primary" target="_blank" rel="noopener">Open the LLNL Research Talk (PDF)</a>
+        <a href="assets/lab-automation/llf-poster.pdf" class="btn btn-ghost" target="_blank" rel="noopener">Open the Symposium poster (PDF)</a>
+      </div>
     </div>
   </section>
 
@@ -90,8 +199,9 @@
     <div class="wrap">
       <div class="section-label">// Wrap-up</div>
       <h2 class="h2-tight">What this proved out</h2>
-      <p>Bi-weekly check-ins with the MARS research team kept the protocol work and the connectivity work aimed at what the broader system actually needed, rather than optimizing either one in isolation. The throughline is a familiar one in lab automation: the interesting engineering is rarely the liquid-handling step itself — it's making that step fast, repeatable, and reachable by something other than a person standing at the bench.</p>
-      <p class="note">This case study is written from the internship's own scope of work — no screenshots, protocol files, or the data-visualization comparisons themselves survived outside LLNL's own systems, so nothing from inside the lab is shown here.</p>
+      <p>Bi-weekly check-ins with the MARS research team kept the protocol work and the connectivity work aimed at what the broader system actually needed, rather than optimizing either one in isolation. I closed out the internship with a talk, "Self-Driving Laboratories: Automating Liquid Dispensing Robots," and learned a lot from teammates working on neighboring pieces of MARS — computer vision with the UR arms, a mechanical actuator for a glass door, and other OT-2 automation.</p>
+      <p>The conclusions I presented: the OT-2 in MARS has repeatable cycle times under automated conditions; metrics like cycle time help show how repeatable and efficient an automated instrument really is; and the field still needs better metrics for judging automation performance in self-driving labs. The throughline is a familiar one in lab automation: the interesting engineering is rarely the liquid-handling step itself — it's making that step fast, repeatable, measurable, and reachable by something other than a person standing at the bench.</p>
+      <p class="note">The animation, the re-plotted timing data, and the notes excerpts above are my own work. The poster and talk slides are linked as I presented them, so they also include the MARS and OT-2 images from those presentations and the acknowledgments to mentors and teammates.</p>
     </div>
   </section>
 
@@ -108,6 +218,39 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/wireframe.js"></script>
 <script src="js/section-nav.js"></script>
+<script>
+(function(){
+  var N = 12, i = 1;
+  var img = document.getElementById('slide-img'), count = document.getElementById('slide-count');
+  var prev = document.getElementById('slide-prev'), next = document.getElementById('slide-next');
+  var box = document.getElementById('slide-viewer');
+  function show(n){
+    i = Math.max(1, Math.min(N, n));
+    img.src = 'assets/lab-automation/slides/slide-' + (i < 10 ? '0' : '') + i + '.jpg';
+    img.alt = 'LLNL Research Talk, slide ' + i + ' of ' + N;
+    count.textContent = 'Slide ' + i + ' / ' + N;
+    prev.disabled = i === 1; next.disabled = i === N;
+    [i + 1, i - 1].forEach(function(k){ if(k >= 1 && k <= N){ new Image().src = 'assets/lab-automation/slides/slide-' + (k < 10 ? '0' : '') + k + '.jpg'; } });
+  }
+  prev.addEventListener('click', function(){ show(i - 1); });
+  next.addEventListener('click', function(){ show(i + 1); });
+  box.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight'){ show(i + 1); e.preventDefault(); }
+    if(e.key === 'ArrowLeft'){ show(i - 1); e.preventDefault(); }
+  });
+  show(1);
+
+  var link = document.getElementById('poster-zoom');
+  var ov = document.createElement('div');
+  ov.className = 'zoom-overlay'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Poster, enlarged');
+  var big = document.createElement('img'); big.alt = 'Poster, enlarged';
+  ov.appendChild(big); document.body.appendChild(ov);
+  function close(){ ov.classList.remove('is-open'); document.body.style.overflow = ''; }
+  link.addEventListener('click', function(e){ e.preventDefault(); big.src = link.getAttribute('href'); ov.classList.add('is-open'); document.body.style.overflow = 'hidden'; });
+  ov.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+})();
+</script>
 
 </body>
 </html>

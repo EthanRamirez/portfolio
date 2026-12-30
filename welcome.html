@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EJ — Welcome</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="sitebar">
+  <div class="wrap sitebar-inner">
+    <a href="index.html" class="sitebar-logo">EJ</a>
+    <div class="sitebar-links">
+      <a href="index.html">Home</a>
+      <a href="welcome.html" class="active">Welcome</a>
+      <a href="engineering.html">Engineering</a>
+      <a href="career.html">Career</a>
+      <a href="clothing.html">Clothing</a>
+      <a href="about.html">About</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="welcome-hero">
+    <div class="wrap welcome-hero-inner">
+      <div class="eyebrow">Interactive</div>
+      <img src="assets/emotion-badge.png" alt="Emotion" class="welcome-wordmark">
+      <p class="hero-sub">Hover a symbol to see what it is, click it to go there.</p>
+
+      <div id="welcome-stage-wrap" class="welcome-stage">
+        <canvas id="welcome-canvas" aria-label="Interactive site navigation — hover the symbols to see each section, click to open it"></canvas>
+        <div id="welcome-tooltip" class="welcome-tooltip"></div>
+      </div>
+
+      <p class="welcome-fallback">
+        Or head straight there —
+        <a href="engineering.html">Engineering</a> ·
+        <a href="career.html">Career</a> ·
+        <a href="clothing.html">Clothing</a> ·
+        <a href="about.html">About</a>
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built by EJ · updated 2026
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/welcome-icons-data.js"></script>
+<script src="js/earth-data.js"></script>
+<script src="js/welcome.js"></script>
+
+</body>
+</html>

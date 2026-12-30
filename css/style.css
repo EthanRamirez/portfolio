@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root{
+  --sitebar-h: 54px;
   --bg: #10131C;
   --bg-panel: #161B29;
   --bg-panel-hi: #1C2236;
@@ -76,17 +77,18 @@ a:hover{ text-decoration: underline; }
 .sitebar-inner{
   display:flex; align-items:center; justify-content:space-between;
   gap: 24px;
-  height: 40px;
+  height: var(--sitebar-h);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 14px;
   overflow-x: auto;
   scrollbar-width: none;
   white-space: nowrap;
 }
 .sitebar-inner::-webkit-scrollbar{ display:none; }
 .sitebar-inner a{
-  color: var(--muted);
+  color: var(--body);
   letter-spacing: 0.4px;
+  font-weight: 500;
 }
 .sitebar-inner a:hover{ color: var(--text); text-decoration:none; }
 .sitebar-logo{
@@ -94,16 +96,23 @@ a:hover{ text-decoration: underline; }
   font-weight: 500;
   flex-shrink: 0;
 }
-.sitebar-links{ display:flex; align-items: center; gap: 20px; flex-shrink: 0; }
-.sitebar-wordmark{ display: block; height: 16px; width: auto; }
-.sitebar-links a.active{ color: var(--cyan); }
-.sitebar-links a.active:hover{ color: var(--cyan); }
+.sitebar-links{ display:flex; align-items: center; gap: 22px; flex-shrink: 0; }
+.sitebar-links a{ display:flex; align-items:center; height: var(--sitebar-h); border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.sitebar-wordmark{ display: block; height: 22px; width: auto; }
+.sitebar-links a.active{ color: var(--text); border-bottom-color: var(--cyan); }
+.sitebar-links a.active:hover{ color: var(--text); }
+.sitebar-logo{ font-size: 16px; }
+@media (max-width: 640px){ .sitebar-inner{ font-size: 12.5px; gap: 12px; padding: 0 14px; } .sitebar-links{ gap: 12px; flex: 1 1 auto; justify-content: space-between; } .sitebar-logo{ display: none; } .sitebar-wordmark{ height: 18px; } }
 /* Custom cursor on the sitebar's "Clothing" link, using the real e-motion
    wordmark — same cursor-image pattern as .hover-cursor-cal/.hover-cursor-eecs
    below. Targeted by [href] so every page's sitebar picks it up without
    needing a class added to each page's copy of the markup. */
 .sitebar-links a[href="clothing.html"]:hover{
   cursor: url('../assets/misc/emotion-cursor.png') 64 20, pointer;
+}
+/* clothing.html only: the same e-motion cursor across the whole page. */
+body.page-clothing, body.page-clothing *{
+  cursor: url('../assets/misc/emotion-cursor.png') 64 20, auto;
 }
 /* Spread the nav links evenly across the rest of the bar on wider screens,
    instead of leaving them clustered at the right with a big gap after the
@@ -117,7 +126,7 @@ a:hover{ text-decoration: underline; }
 
 /* ---------- page nav (in-page anchors) ---------- */
 header{
-  position: sticky; top:40px; z-index: 50;
+  position: sticky; top: var(--sitebar-h); z-index: 50;
   background: rgba(16,19,28,0.88);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
@@ -137,15 +146,16 @@ nav.wrap{
 .logo span{ color: var(--muted); }
 .navlinks{ display:flex; gap: 24px; flex-wrap: wrap; }
 .navlinks a{
-  color: var(--muted);
+  color: var(--text);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.8px;
   padding: 4px 0;
   border-bottom: 2px solid transparent;
 }
-.navlinks a:hover{ color: var(--text); text-decoration:none; }
+.navlinks a:hover{ color: var(--cyan); text-decoration:none; }
 .navlinks a.is-active{ color: var(--cyan); border-bottom-color: var(--cyan); }
 
 /* ---------- hero ---------- */
@@ -156,61 +166,16 @@ nav.wrap{
 }
 .hero.hero-compact{ padding: 90px 0 70px; }
 
-/* ---------- career page: full-page water background (EJ's "entire page is water" ask, 95th change) ---------- */
-body.theme-ocean{ background: #07182B; }
-body.theme-ocean footer{ position: relative; z-index: 1; }
-.ocean-fixed{
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background: linear-gradient(180deg, #0E4A6E 0%, #0A3556 28%, #08243F 62%, #061526 100%);
+/* ---------- circuit background (Career + career sub-pages) ----------
+   Dec 2026 simplification pass: a faint, static PCB-trace pattern replaces the
+   old ocean animation. No motion, low contrast, so it never competes with text. */
+body.theme-circuit::before{
+  content:''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260' fill='none'><g stroke='%235FE0D0' stroke-opacity='0.07' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='M0 26H260'/><path d='M196 0V260'/><path d='M30 62H96L116 82H178'/><path d='M62 132V182L82 202H146'/><path d='M150 140H214L230 156V214'/><path d='M18 236H70'/><path d='M222 40H246'/></g><g stroke='%23E39A4B' stroke-opacity='0.10' stroke-width='1.3'><circle cx='30' cy='62' r='4.5'/><circle cx='178' cy='82' r='4.5'/><circle cx='62' cy='132' r='4.5'/><circle cx='146' cy='202' r='4.5'/><circle cx='150' cy='140' r='4.5'/><circle cx='230' cy='214' r='4.5'/><circle cx='196' cy='26' r='3'/><circle cx='18' cy='236' r='3'/><circle cx='70' cy='236' r='3'/><rect x='100' y='222' width='34' height='22' rx='2'/><path d='M108 222v-6M118 222v-6M128 222v-6M108 244v6M118 244v6M128 244v6'/></g></svg>");
+  background-size: 260px 260px;
 }
-.ocean-rays{
-  position: absolute;
-  inset: -20% -10% 30% -10%;
-  background:
-    repeating-linear-gradient(104deg, rgba(95,224,208,0.10) 0 38px, rgba(95,224,208,0) 38px 120px);
-  filter: blur(14px);
-  opacity: 0.8;
-  transform-origin: 50% 0;
-  animation: raySway 14s ease-in-out infinite alternate;
-}
-.ocean-waves{
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 70px;
-  background:
-    radial-gradient(circle at 25px 0, transparent 22px, rgba(95,224,208,0.22) 23px, rgba(95,224,208,0.22) 25px, transparent 26px) 0 0 / 50px 36px repeat-x,
-    radial-gradient(circle at 25px 0, transparent 22px, rgba(95,224,208,0.10) 23px, rgba(95,224,208,0.10) 25px, transparent 26px) 25px 18px / 50px 36px repeat-x;
-  animation: waveDrift 9s linear infinite;
-}
-.ocean-bubble{
-  position: absolute;
-  bottom: -20px;
-  border-radius: 50%;
-  border: 1px solid rgba(95,224,208,0.45);
-  background: rgba(95,224,208,0.06);
-  animation: bubbleUp linear infinite;
-}
-@keyframes raySway{ from{ transform: skewX(-4deg) translateX(-2%); } to{ transform: skewX(4deg) translateX(2%); } }
-@keyframes waveDrift{ from{ background-position: 0 0, 25px 18px; } to{ background-position: 50px 0, 75px 18px; } }
-@keyframes bubbleUp{ from{ transform: translateY(0); opacity: 0; } 10%{ opacity: 0.9; } to{ transform: translateY(-115vh); opacity: 0; } }
-@media (prefers-reduced-motion: reduce){ .ocean-rays, .ocean-waves, .ocean-bubble{ animation: none; } .ocean-bubble{ display:none; } }
-.ocean-critter{
-  position: absolute;
-  left: -8%;
-  opacity: 0.7;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-}
-.ocean-fish{ animation-name: swimRight; }
-.ocean-fish.flip{ animation-name: swimLeft; transform: scaleX(-1); }
-.ocean-turtle{ animation-name: swimRightSlow; opacity: 0.4; }
-@keyframes swimRight{ from{ left: -8%; } to{ left: 108%; } }
-@keyframes swimLeft{ from{ left: 108%; } to{ left: -8%; } }
-@keyframes swimRightSlow{ from{ left: -8%; } to{ left: 108%; } }
+body.theme-circuit footer{ position: relative; z-index: 1; }
+
 .eyebrow{
   font-family: var(--font-mono);
   color: var(--cyan);
@@ -542,7 +507,7 @@ h1.h1-md{ font-size: clamp(34px, 5.5vw, 58px); }
 .game-btn:hover{ border-color: var(--cyan); color: var(--cyan); }
 
 /* ---------- section shared ---------- */
-section{ position: relative; padding: 90px 0; z-index:1; scroll-margin-top: 120px; }
+section{ position: relative; padding: 90px 0; z-index:1; scroll-margin-top: 132px; }
 section.section-tight{ padding: 60px 0; }
 .section-label{
   font-family: var(--font-mono);
@@ -1007,7 +972,7 @@ footer{
 /* ---------- welcome page: in-page scroll-spy sub-nav ---------- */
 .section-nav{
   position: sticky;
-  top: 40px;
+  top: var(--sitebar-h);
   z-index: 40;
   background: rgba(16,19,28,0.92);
   backdrop-filter: blur(6px);
@@ -1621,3 +1586,211 @@ footer{
 }
 .code-block code{ font: inherit; color: inherit; background: none; padding: 0; }
 .code-block .c{ color: var(--muted); }
+
+
+/* ================= Dec 2026 simplification pass ================= */
+/* Home: hero + two grouped navigation boxes (Professional / Creative) */
+.home-hero-grid{
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: 44px;
+  align-items: center;
+  margin-top: 34px;
+}
+.nav-boxes{ display: grid; gap: 18px; min-width: 0; }
+.nav-box{
+  background: rgba(22,27,41,0.92);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--cyan);
+  border-radius: 12px;
+  padding: 16px 18px 18px;
+}
+.nav-box.creative{ border-left-color: var(--copper); }
+.nav-box-label{
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.nav-box-tiles{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nav-tile{
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 14px 16px 16px;
+  background: var(--bg-panel-hi);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  transition: transform .2s ease, border-color .2s ease;
+  min-width: 0;
+}
+.nav-tile:hover{ text-decoration: none; transform: translateY(-2px); border-color: var(--cyan); }
+.nav-box.creative .nav-tile:hover{ border-color: var(--copper); }
+.nav-tile-title{
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 20px;
+  min-height: 30px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.nav-tile-title .arrow{ font-family: var(--font-mono); color: var(--cyan); transition: transform .2s ease; }
+.nav-box.creative .nav-tile-title .arrow{ color: var(--copper); }
+.nav-tile:hover .arrow{ transform: translateX(4px); }
+.nav-tile-desc{ font-size: 13.5px; color: var(--body); line-height: 1.45; }
+.nav-wordmark{ display: block; height: 28px; width: auto; }
+@media (max-width: 860px){
+  .home-hero-grid{ grid-template-columns: 1fr; gap: 28px; }
+  .home-hero-grid .bio-photo{ max-width: 240px; margin: 0 auto; }
+}
+@media (max-width: 560px){
+  .nav-box-tiles{ grid-template-columns: 1fr; }
+}
+
+/* Career: intro paragraphs that used to live on Home */
+.career-intro{ margin-top: 26px; max-width: 760px; }
+.career-intro p{ color: var(--body); font-size: 17px; margin-bottom: 14px; }
+.career-intro p:last-child{ margin-bottom: 0; }
+.career-intro a{ color: var(--text); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.career-intro a:hover{ text-decoration-color: var(--cyan); }
+
+/* ================= Home: fits one screen, bigger photo (Dec 2026) ================= */
+body.page-home{ min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+body.page-home main{ flex: 1; display: flex; flex-direction: column; }
+body.page-home .hero.hero-game{
+  flex: 1; display: flex; align-items: center;
+  padding: 18px 0 14px;
+}
+body.page-home .hero .wrap{ width: 100%; max-width: 1180px; }
+body.page-home .eyebrow{ margin-bottom: 10px; }
+body.page-home h1.h1-md{ font-size: clamp(28px, 3.6vw, 46px); line-height: 1.1; margin: 0; }
+body.page-home .home-hero-grid{
+  grid-template-columns: auto 1fr;
+  gap: 40px;
+  margin-top: 18px;
+}
+/* photo scales with the window height so the whole page fits without scrolling */
+body.page-home .home-hero-grid .bio-photo{
+  --photo: clamp(260px, calc(100vh - 330px), 560px);
+  --photo: clamp(260px, calc(100dvh - 330px), 560px);
+  width: var(--photo); height: var(--photo);
+  padding: 0;
+}
+body.page-home .nav-boxes{ gap: 16px; align-self: center; }
+body.page-home .contact-strip{ padding: 12px 0 14px; border-top: 1px solid var(--line); position: relative; z-index: 1; background: rgba(16,19,28,0.82); }
+body.page-home .contact-strip-inner{
+  display: flex; align-items: center; justify-content: center; gap: 14px 34px; flex-wrap: wrap;
+}
+body.page-home .contact-strip h2{ margin: 0; font-size: 20px; }
+body.page-home footer{ padding: 10px 0; position: relative; z-index: 1; }
+
+/* shorter laptop screens */
+@media (max-height: 720px) and (min-width: 861px){
+  body.page-home .nav-tile-desc{ display: none; }
+  body.page-home .nav-tile{ padding: 12px 14px; }
+}
+@media (max-width: 860px){
+  body.page-home .hero.hero-game{ padding: 12px 0 10px; }
+  body.page-home .home-hero-grid{ grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+  body.page-home .home-hero-grid .bio-photo{
+    --photo: clamp(120px, calc(100dvh - 560px), 300px);
+    margin: 0 auto;
+  }
+  body.page-home .nav-box{ padding: 10px 12px 12px; }
+  body.page-home .nav-box-label{ margin-bottom: 8px; }
+  body.page-home .nav-tile{ padding: 10px 12px; }
+  body.page-home .nav-tile-desc{ display: none; }
+  body.page-home .nav-tile-title{ min-height: 24px; }
+  body.page-home .nav-wordmark{ height: 22px; }
+  body.page-home .nav-boxes{ gap: 10px; }
+}
+@media (max-width: 560px){
+  body.page-home .nav-box-tiles{ grid-template-columns: 1fr 1fr; gap: 8px; }
+  body.page-home .eyebrow{ font-size: 11px; letter-spacing: 1px; }
+}
+@media (max-width: 860px){
+  body.page-home .home-hero-grid .bio-photo{ max-width: none; --photo: clamp(120px, calc(100dvh - 600px), 320px); }
+  body.page-home .nav-tile-title{ font-size: 15px; }
+  body.page-home .contact-strip{ padding: 8px 0 10px; }
+  body.page-home .contact-strip-inner{ gap: 4px 18px; }
+  body.page-home .contact-strip h2{ font-size: 16px; }
+  body.page-home .contact-links{ gap: 4px 16px; font-size: 13px; }
+  body.page-home footer{ padding: 6px 0; font-size: 11px; }
+}
+@media (max-width: 560px){
+  body.page-home .eyebrow{ font-size: 10px; letter-spacing: .6px; gap: 8px; }
+}
+
+/* ===== Project Portfolio: clickable rows stand out from the background (Dec 2026) =====
+   Page background goes a notch darker; each clickable project row becomes a lighter,
+   outlined panel with a green accent edge and a button-style link. Rows with no case
+   study yet (In Progress) stay flat and dashed so it is obvious which ones open. */
+body.theme-spring-green{ background: #0A0D14; }
+body.theme-spring-green .proj-row.card{
+  background: linear-gradient(180deg, #232B42, #1C2336);
+  border: 1px solid #46526F;
+  border-left: 4px solid var(--cyan);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+}
+body.theme-spring-green .proj-row.card:hover{
+  border-color: var(--cyan);
+  background: linear-gradient(180deg, #2A3450, #212A42);
+  box-shadow: 0 8px 26px rgba(0,250,154,0.18), 0 6px 18px rgba(0,0,0,0.55);
+}
+body.theme-spring-green .proj-row.card h3{ color: #fff; }
+body.theme-spring-green .proj-row.card .card-link{
+  display: inline-flex; align-items: center; gap: 6px;
+  align-self: flex-start;
+  padding: 7px 14px;
+  border: 1px solid var(--cyan);
+  border-radius: 6px;
+  background: rgba(0,250,154,0.10);
+  color: var(--cyan);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background .2s ease, color .2s ease;
+}
+body.theme-spring-green .proj-row.card:hover .card-link{ background: var(--cyan); color: #0A0D14; }
+/* not clickable yet */
+body.theme-spring-green .proj-row.card:not(:has(.card-link)){
+  background: transparent;
+  border: 1px dashed #3A4560;
+  border-left: 4px solid #3A4560;
+  box-shadow: none;
+  opacity: .8;
+}
+body.theme-spring-green .proj-row.card:not(:has(.card-link)):hover{ transform: none; border-color: #3A4560; background: transparent; box-shadow: none; }
+
+/* Career: conference card with an organization logo on the right (SHPE) */
+.diff-card.has-logo{ display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.diff-card.has-logo .diff-card-text{ min-width: 0; }
+.diff-card-logo{
+  flex: none;
+  background: #fff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex; align-items: center;
+}
+.diff-card-logo img{ display: block; height: 52px; width: auto; max-width: 100%; }
+@media (max-width: 480px){
+  .diff-card.has-logo{ flex-direction: column; align-items: flex-start; }
+}
+
+/* Awards: organization logos under a card (LLF + SIAM) */
+.award-logos{ display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 16px; }
+.award-logo{
+  background: #fff; border-radius: 8px; padding: 8px 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.award-logo img{ display: block; height: 34px; width: auto; max-width: 100%; }
+
+/* Awards: one card holding several items from the same school */
+.award-list{ list-style: none; margin: 4px 0 0; padding: 0; }
+.award-list li{
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 0 10px 12px;
+  border-left: 2px solid var(--cyan);
+  margin-top: 10px;
+}
+.award-list li strong{ color: var(--text); font-weight: 600; font-size: 15px; }
+.award-list li span{ color: var(--body); font-size: 14px; }
